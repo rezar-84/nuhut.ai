@@ -121,7 +121,7 @@ waves across isolated worktrees (`<git-common-dir>/nuhut/worktrees/<ID>`):
 
 ```sh
 python3 .ai-sdlc/bin/sdlc.py dispatch --dry-run --workers 3
-python3 .ai-sdlc/bin/sdlc.py dispatch --workers 3 --by claude --reviewer codex
+python3 .ai-sdlc/bin/sdlc.py dispatch --workers 3 --by claude --reviewer gemini
 python3 .ai-sdlc/bin/sdlc.py dispatch --workers 2 --by codex --pr --sync-refs
 ```
 

@@ -187,9 +187,9 @@
           el("strong", { text: "Preferred Second Reviewer CLI" }),
           el("span", { text: "Default harness for `sdlc.py review` (ON = on PATH)" })
         ]),
-        makeSegControl(["codex", "claude", "gemini"].map(function (k) {
+        makeSegControl((c.reviewer_choices || []).map(function (k) {
           return [k, k + (cliTools[k] ? " [ON]" : " [OFF]")];
-        }), c.preferred_reviewer || "codex", STAGED_KIT.config.preferred_reviewer, function (v) {
+        }), c.preferred_reviewer || "", STAGED_KIT.config.preferred_reviewer, function (v) {
           kitApi("/api/config", { preferred_reviewer: v }, "python3 .ai-sdlc/bin/sdlc.py config --reviewer " + v, "Reviewer=" + v);
         })
       ]),

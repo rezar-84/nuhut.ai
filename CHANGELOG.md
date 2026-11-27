@@ -4,6 +4,13 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+### Fixed
+
+- **No silent reviewer.** With no reviewer set, `config`, the viewer and `dispatch` no
+  longer pick `codex` just because it is on PATH; they show `none` and ask. `config
+  --reviewer` saves any registry agent with a review argv (OpenCode, Kiro, project
+  extensions), and `dispatch --reviewer` help lists them. (NUHT-067)
+
 ## 6.0.0 — 2026-11-27
 
 ### Highlights
