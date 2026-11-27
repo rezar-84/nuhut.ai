@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-070",
+  "title": "doctor reports edited kit files and extensions that Extensions allowed forbids",
+  "type": "fix",
+  "tier": "2",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "Ready",
+  "depends": [],
+  "touch": [
+    "optional/runtime/sdlc.py"
+  ],
+  "created": "2026-11-27",
+  "updated": "2026-11-27",
+  "completed": "",
+  "summary": "Reported: manifest.json keeps hashes of kit files, yet doctor showed 0 fail after sdlc.py and view.html were edited by hand. Also untested: whether doctor flags an installed extension when the charter's Extensions allowed row says none. Doctor should report drift from the manifest hashes (naming the file and that an upgrade overwrites it) and the extension mismatch.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

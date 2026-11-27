@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-071",
+  "title": "doctor reports charter Commands rows that disagree with profile.json",
+  "type": "fix",
+  "tier": "2",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "Ready",
+  "depends": [],
+  "touch": [
+    "optional/runtime/sdlc.py"
+  ],
+  "created": "2026-11-27",
+  "updated": "2026-11-27",
+  "completed": "",
+  "summary": "Reported: charter checks.format said absent while profile.json had a format command (npm run format); doctor did not report it. Compare each charter Commands row with profile.json and name every disagreement.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

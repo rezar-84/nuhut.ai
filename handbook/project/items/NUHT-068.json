@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-068",
+  "title": "render refuses on an unsharded install instead of rewriting from empty shards",
+  "type": "fix",
+  "tier": "2",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "Ready",
+  "depends": [],
+  "touch": [
+    "optional/runtime/shards.py"
+  ],
+  "created": "2026-11-27",
+  "updated": "2026-11-27",
+  "completed": "",
+  "summary": "Reported, not yet reproduced here: on an install with no item shards, render --check says backlog.md and worklog.md are out of sync, and render would likely rewrite both from empty shards and wipe their tables. Detect unsharded, report nothing to render, and refuse to write. Test-first on a fixture with tables but no shards.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

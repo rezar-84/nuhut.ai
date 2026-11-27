@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-072",
+  "title": "Audit work-item shape: whole-project role audits with templates and review naming",
+  "type": "feat",
+  "tier": "2",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "Ready",
+  "depends": [],
+  "touch": [
+    "optional/runtime/sdlc.py"
+  ],
+  "created": "2026-11-27",
+  "updated": "2026-11-27",
+  "completed": "",
+  "summary": "Reported: /sdlc-plan assumes code output. A whole-project role audit (records, personas, user stories, findings into the backlog) has no item type or template mapping (discovery-audit, user-stories, threat-model, content-seo-plan), and review file naming is unclear (reviews/ID-design.md vs a per-role folder). Design an audit item shape; needs the owner's direction before planning.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}
