@@ -4,6 +4,8 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.0.1 — 2026-11-28
+
 ### Fixed
 
 - **No silent reviewer.** With no reviewer set, `config`, the viewer and `dispatch` no
