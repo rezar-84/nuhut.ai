@@ -73,7 +73,9 @@
 
   function diagnoseNextAction(it) {
     var kit = M.kit || {}, c = kit.constraints || {};
-    var revCli = THREAD_STATE.reviewer || c.preferred_reviewer || "codex";
+    // No reviewer until a person picks one (NUHT-067): commands show a placeholder, never a silent default.
+    var revCli = THREAD_STATE.reviewer || c.preferred_reviewer || "";
+    var revArg = revCli || "<reviewer>";
     if (!it) {
       return {
         label: "No work item selected — run project verification or doctor audit, or frame your first item",
@@ -114,10 +116,10 @@
     }
     if (tier === "1" && steps["Design review"] === "missing") {
       return {
-        label: "Tier 1 requires a Design Review before building (" + revCli + " · " + roleName + ")",
+        label: "Tier 1 requires a Design Review before building (" + revArg + " · " + roleName + ")",
         why: "Tier 1 and no design review record yet",
-        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + id + " --role " + roleName + " --by " + revCli + " --stage design",
-        desc: "Invokes " + revCli + " CLI as " + roleName + " to write a design review record for " + id,
+        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + id + " --role " + roleName + " --by " + revArg + " --stage design",
+        desc: "Invokes " + revArg + " CLI as " + roleName + " to write a design review record for " + id,
         runPayload: null,
         usesReviewer: true,
         kind: "warn"
@@ -127,7 +129,7 @@
       return {
         label: "Ready to build — generate Work-Item & Agent commit trailers for " + id,
         why: "No commit names " + id + " yet",
-        cmd: "python3 .ai-sdlc/bin/sdlc.py trailers " + id + " --agent " + revCli,
+        cmd: "python3 .ai-sdlc/bin/sdlc.py trailers " + id + (revCli ? " --agent " + revCli : ""),
         desc: "Outputs standardized git commit trailers (Work-Item, Agent) to attach when committing " + id,
         runPayload: { subcommand: "trailers", item_id: id, agent: revCli },
         usesReviewer: true,
@@ -149,10 +151,10 @@
     var hasInd = (it.reviews || []).some(function (r) { return r.independent; });
     if (needInd && !hasInd) {
       return {
-        label: "Tier " + tier + " requires an independent cross-model review (" + revCli + " · " + roleName + ")",
+        label: "Tier " + tier + " requires an independent cross-model review (" + revArg + " · " + roleName + ")",
         why: "The charter asks for independent review at Tier " + tier + " and none is recorded",
-        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + id + " --role " + roleName + " --by " + revCli,
-        desc: "Dispatches " + id + " diff and charter rules to " + revCli + " for independent ship review",
+        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + id + " --role " + roleName + " --by " + revArg,
+        desc: "Dispatches " + id + " diff and charter rules to " + revArg + " for independent ship review",
         runPayload: null,
         usesReviewer: true,
         kind: "warn"
@@ -208,7 +210,8 @@
   function buildCommandSpecs(activeItem) {
     var kit = M.kit || {}, c = kit.constraints || {};
     var activeId = activeItem ? activeItem.id : "";
-    var chosenReviewer = THREAD_STATE.reviewer || c.preferred_reviewer || "codex";
+    var chosenReviewer = THREAD_STATE.reviewer || c.preferred_reviewer || "";
+    var revArg = chosenReviewer || "<reviewer>";
     var roleList = ((kit.installed && kit.installed.roles) || []).filter(function (r) { return r.active; }).map(function (r) { return r.name; });
     if (!roleList.length) roleList = ["qa", "security", "architect", "software-engineer"];
     var curRole = THREAD_STATE.role || (activeItem && activeItem.owner) || roleList[0];
@@ -246,9 +249,9 @@
       specs.push({
         key: "review",
         tabLabel: "2nd-Agent Review",
-        title: "Cross-Harness Review (" + chosenReviewer + " · " + curRole + ")",
-        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + activeId + " --role " + curRole + " --by " + chosenReviewer + (curStage === "design" ? " --stage design" : ""),
-        desc: "Invokes external `" + chosenReviewer + "` CLI as `" + curRole + "` (" + curStage + " stage) and writes docs/project/reviews/" + activeId + "-" + curStage + ".md",
+        title: "Cross-Harness Review (" + revArg + " · " + curRole + ")",
+        cmd: "python3 .ai-sdlc/bin/sdlc.py review " + activeId + " --role " + curRole + " --by " + revArg + (curStage === "design" ? " --stage design" : ""),
+        desc: "Invokes external `" + revArg + "` CLI as `" + curRole + "` (" + curStage + " stage) and writes docs/project/reviews/" + activeId + "-" + curStage + ".md",
         runPayload: null,
         usesReviewer: true
       });
@@ -256,8 +259,8 @@
         key: "trailers",
         tabLabel: "Commit Trailers",
         title: "Git Commit Trailers (" + activeId + ")",
-        cmd: "python3 .ai-sdlc/bin/sdlc.py trailers " + activeId + " --agent " + chosenReviewer,
-        desc: "Prints Work-Item and Agent git trailers for " + activeId + " (using agent `" + chosenReviewer + "`)",
+        cmd: "python3 .ai-sdlc/bin/sdlc.py trailers " + activeId + (chosenReviewer ? " --agent " + chosenReviewer : ""),
+        desc: "Prints Work-Item and Agent git trailers for " + activeId + (chosenReviewer ? " (using agent `" + chosenReviewer + "`)" : ""),
         runPayload: { subcommand: "trailers", item_id: activeId, agent: chosenReviewer },
         usesReviewer: true
       });
@@ -341,7 +344,7 @@
     var revGroup = el("div", { cls: "context-ctrl", role: "group", "aria-label": "Reviewer CLI" }, [
       el("span", { cls: "context-ctrl-lbl", text: "Agent/Reviewer" })
     ]);
-    ["codex", "claude", "gemini"].forEach(function (hName) {
+    ((M.kit && M.kit.constraints && M.kit.constraints.reviewer_choices) || []).forEach(function (hName) {
       var isAct = chosenReviewer === hName;
       revGroup.appendChild(el("button", {
         cls: "seg-btn" + (isAct ? " active" : ""),

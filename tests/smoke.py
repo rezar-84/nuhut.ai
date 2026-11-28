@@ -5062,6 +5062,62 @@ def test_semver():
     shutil.rmtree(d, ignore_errors=True)
 
 
+def test_reviewer_default():
+    print("NUHT-067: no silent codex reviewer; any registry reviewer can be saved")
+    d = tempfile.mkdtemp(prefix="sdlc-reviewer-")
+    repo = os.path.join(d, "repo")
+    os.makedirs(repo)
+    subprocess.call(["git", "init", "-b", "main", "-q", repo])
+    code, out = run([repo, "REV", "-y"])
+    check("reviewer repo installs", code == 0, out[-300:])
+    # codex on PATH, as on the machine where the default spent the owner's Codex budget.
+    fake_bin = os.path.join(d, "bin")
+    os.makedirs(fake_bin)
+    with open(os.path.join(fake_bin, "codex"), "w") as fh:
+        fh.write("#!/bin/sh\nexit 0\n")
+    os.chmod(os.path.join(fake_bin, "codex"), 0o755)
+    script = os.path.join(repo, ".ai-sdlc", "bin", "sdlc.py")
+    env = dict(os.environ, PATH=fake_bin + os.pathsep + os.environ.get("PATH", ""),
+               PYTHONDONTWRITEBYTECODE="1")
+
+    def sdlc(*args):
+        p = subprocess.run([sys.executable, script] + list(args), cwd=repo, env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        return p.returncode, p.stdout
+
+    def constraints():
+        code, out = sdlc("config", "--json")
+        return json.loads(out).get("constraints", {}) if code == 0 else {}
+
+    c = constraints()
+    check("with no reviewer set, none is chosen, even with codex on PATH",
+          c.get("preferred_reviewer") == "", str(c.get("preferred_reviewer")))
+    check("config lists every registry reviewer as a choice",
+          "opencode" in (c.get("reviewer_choices") or []) and "claude" in (c.get("reviewer_choices") or []),
+          str(c.get("reviewer_choices")))
+    code, out = sdlc("config")
+    check("config says no reviewer is set and how to set one",
+          "reviewer: none" in out and "config --reviewer" in out, out[-400:])
+    code, out = sdlc("config", "--reviewer", "opencode")
+    check("a registry reviewer outside claude, codex and gemini can be saved",
+          code == 0 and constraints().get("preferred_reviewer") == "opencode", out[-400:])
+    code, out = sdlc("config", "--reviewer", "nosuchagent")
+    check("an unknown reviewer is refused", code != 0 and constraints().get("preferred_reviewer") == "opencode",
+          out[-400:])
+    code, out = sdlc("dispatch", "--help")
+    rev_help = " ".join(out.split("--reviewer REVIEWER", 2)[-1].split("--", 1)[0].split())
+    check("dispatch --reviewer help names the registry reviewers",
+          code == 0 and "opencode" in rev_help and "kiro" in rev_help, rev_help)
+    view_js = ""
+    view_dir = os.path.join(ROOT, "optional", "runtime", "view", "js")
+    for f in sorted(os.listdir(view_dir)):
+        view_js += read(view_dir, f)
+    check("the viewer never falls back to codex as the reviewer",
+          not re.search(r"preferred_reviewer\s*\|\|\s*\"codex\"", view_js)
+          and "[\"codex\", \"claude\", \"gemini\"]" not in view_js)
+    shutil.rmtree(d, ignore_errors=True)
+
+
 def test_release_workflow():
     print("release workflow: one serial release job that skips non-release pushes")
     wf_dir = os.path.join(ROOT, ".github", "workflows")
@@ -9781,7 +9837,7 @@ def main():
                  test_quit_writes_nothing,
                  test_multilingual, test_architecture,
                  test_deploy_platforms, test_upgrade_ownership, test_review_fixes,
-                 test_epics, test_decision_and_stack, test_semver, test_release_workflow, test_lens, test_lens_standards, test_claims, test_worktree_scripts, test_status, test_specs, test_slop_filter, test_sync, test_repair_and_uninstall, test_upgrade_to_41, test_demo_project,
+                 test_epics, test_decision_and_stack, test_semver, test_release_workflow, test_reviewer_default, test_lens, test_lens_standards, test_claims, test_worktree_scripts, test_status, test_specs, test_slop_filter, test_sync, test_repair_and_uninstall, test_upgrade_to_41, test_demo_project,
                  test_shards_and_parallel_worktrees, test_distributed_git_refs, test_json_and_doctor_cache,
                  test_dispatch_and_self_healing, test_benchmarks_harnesses_and_effort_modes,
                  test_installer_python_floor_and_finish_errors,

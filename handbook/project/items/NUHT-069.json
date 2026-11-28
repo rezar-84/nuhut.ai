@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-069",
+  "title": "Extension nuhut-range error names builtin; template or ext add for a review-only agent",
+  "type": "fix",
+  "tier": "3",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "Ready",
+  "depends": [],
+  "touch": [
+    "docs/extensions.md"
+  ],
+  "created": "2026-11-27",
+  "updated": "2026-11-27",
+  "completed": "",
+  "summary": "Confirmed: registry.py:99 'bad clause: use >=, < or == and a version' does not mention builtin, the only non-version value. A user adding a review-only local agent had no template or sdlc.py ext add path and hand-copied the gemini manifest. Name builtin in the error; add a scaffold for a review-only agent extension.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

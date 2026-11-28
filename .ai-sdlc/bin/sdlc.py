@@ -3905,12 +3905,14 @@ def kit_status(project):
         or (effort_resolved == "Lean" and ind_policy == "none")
     )
 
+    rev_choices = list(reviewer_choices())
     cli_tools = dict((name, bool(shutil.which(name)))
-                     for name in ("claude", "codex", "gemini", "jq", "git", "python3"))
-    preferred_rev = project.profile.get("preferred_reviewer")
-    if preferred_rev not in ("codex", "claude", "gemini"):
-        preferred_rev = ("codex" if cli_tools.get("codex") else
-                         ("gemini" if cli_tools.get("gemini") else "claude"))
+                     for name in sorted(set(rev_choices) | {"claude", "codex", "gemini", "jq", "git", "python3"}))
+    # No reviewer until a person picks one: a silent default spends that tool's budget
+    # unasked (NUHT-067). The viewer and commands then ask instead of guessing.
+    preferred_rev = project.profile.get("preferred_reviewer") or ""
+    if preferred_rev not in rev_choices:
+        preferred_rev = ""
 
     # Reading budget estimation (words and tokens ~= words * 1.3)
     base_words = (
@@ -4064,7 +4066,7 @@ def kit_status(project):
             "level": "info",
         })
 
-    available_agent_clis = [k for k in ("claude", "codex", "gemini") if cli_tools.get(k)]
+    available_agent_clis = [k for k in rev_choices if cli_tools.get(k)]
     reviewer_warning = ""
     if ind_tiers and len(available_agent_clis) < 2:
         reviewer_warning = (
@@ -4087,6 +4089,7 @@ def kit_status(project):
             "independent_review": ind_policy,
             "independent_review_state": ind_state,
             "preferred_reviewer": preferred_rev,
+            "reviewer_choices": rev_choices,
             "tier_rules": tier_resolved,
             "tier_rules_state": tier_state,
             "decision_style": dec_resolved,
@@ -4402,8 +4405,8 @@ def configure_kit(project, changes):
 
     if changes.get("preferred_reviewer"):
         rev = str(changes["preferred_reviewer"]).strip().lower()
-        if rev not in ("codex", "claude", "gemini"):
-            return None, "preferred_reviewer must be codex, claude, or gemini"
+        if rev not in reviewer_choices():
+            return None, "preferred_reviewer must be one of: %s" % ", ".join(reviewer_choices())
         extra_profile["preferred_reviewer"] = rev
         applied.append("preferred_reviewer=%s" % rev)
 
@@ -6272,7 +6275,9 @@ def _cmd_config(project, opts, parser):
             status["kit_version"], status["profile"],
             "on" if status["token_saving"] else "off"))
         print("  effort: %s · independent review: %s · reviewer: %s" % (
-            c["effort_mode"], c["independent_review"], c["preferred_reviewer"]))
+            c["effort_mode"], c["independent_review"],
+            c["preferred_reviewer"] or "none (set one with config --reviewer <%s>)"
+            % "|".join(c.get("reviewer_choices") or STATIC_REVIEWERS)))
         print("  tier rules: %s · decision style: %s · dev method: %s" % (
             c["tier_rules"], c["decision_style"], c["dev_method"]))
     return 0
@@ -6937,7 +6942,8 @@ def build_parser():
     dsp.add_argument("--by", help="builder CLI: an agent record with build argv (claude, "
                      "codex, gemini, opencode, kiro, ...) or cmd:<command>")
     dsp.add_argument("--model", help="model override passed to the builder CLI and trailers")
-    dsp.add_argument("--reviewer", help="optional independent reviewer CLI: claude, codex, gemini, or cmd:<command>")
+    dsp.add_argument("--reviewer", help="optional independent reviewer CLI: %s, or cmd:<command>"
+                     % ", ".join(reviewer_choices()))
     dsp.add_argument("--reviewer-model", dest="reviewer_model", help="model override for reviewer CLI")
     dsp.add_argument("--max-items", dest="max_items", type=int, default=0,
                      help="cap total dispatched items across waves (0 = all eligible)")

@@ -78,7 +78,8 @@ agent CLIs from the extension registry (`.ai-sdlc/bin/registry.py`). Each tool h
 `agents` record with its review argv, build argv, model flag, model family and the
 environment variables `trailers` reads to name the agent and model, so the reviewer and
 builder tables cannot disagree. `dispatch --reviewer` is checked against the review argv
-it runs with. It reads `nuhut-extension.json` manifests from
+it runs with. No reviewer is chosen until a person sets one with `config --reviewer`; the kit
+never falls back to whichever reviewer CLI happens to be on PATH. It reads `nuhut-extension.json` manifests from
 `.ai-sdlc/local/extensions/<id>/` (the project's own) and `.ai-sdlc/extensions/<id>/` (the
 built-ins: `core`, `claude`, `codex`, `gemini`, `cursor`, refreshed by `--upgrade`). The
 installer reads the same built-ins for its `--harness` tables and presets.

@@ -405,8 +405,8 @@
     var cliCtrl = el("div", { cls: "context-ctrl", role: "group", "aria-label": "Preferred Reviewer CLI" }, [
       el("span", { cls: "context-ctrl-lbl", text: "Reviewer CLI" })
     ]);
-    ["codex", "claude", "gemini"].forEach(function (cliName) {
-      var isAct = String(c.preferred_reviewer || "codex").toLowerCase() === cliName;
+    (c.reviewer_choices || []).forEach(function (cliName) {
+      var isAct = String(c.preferred_reviewer || "").toLowerCase() === cliName;
       cliCtrl.appendChild(el("button", {
         cls: "seg-btn" + (isAct ? " active" : ""),
         "aria-pressed": isAct ? "true" : "false",
@@ -426,7 +426,7 @@
       title: "Agent profile: effort, independent review, reviewer CLI, token saver",
       on: { click: function () { PROFILE_OPEN = !PROFILE_OPEN; paintContextBar(); } } }, [
       el("span", { cls: "muted", text: "Agents" }),
-      el("b", { text: (c.effort_mode || "Normal") + " · " + revLabel + " · " + (c.preferred_reviewer || "codex") + (kit.token_saving ? " · lean" : "") }),
+      el("b", { text: (c.effort_mode || "Normal") + " · " + revLabel + " · " + (c.preferred_reviewer || "no reviewer") + (kit.token_saving ? " · lean" : "") }),
       el("span", { cls: "muted", "aria-hidden": "true", text: PROFILE_OPEN ? "▴" : "▾" })
     ]);
     bar.appendChild(chip);
