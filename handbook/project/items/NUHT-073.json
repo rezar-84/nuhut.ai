@@ -5,14 +5,14 @@
   "tier": "3",
   "effort": "",
   "owner": "software-engineer",
-  "status": "Ready",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/runtime/sdlc.py"
   ],
   "created": "2026-11-27",
-  "updated": "2026-11-27",
-  "completed": "",
+  "updated": "2026-11-29",
+  "completed": "2026-11-29",
   "summary": "Reported: .claude/commands/sdlc-doctor.md:70 says Antigravity reads AGENTS.md directly while the charter lists GEMINI.md for it. Doctor warns that no CI runs sdlc.py without noticing the repo's own build workflow; say what it found and suggest adding ci-check to it.",
   "approvers": [],
   "waiting_on": "",
