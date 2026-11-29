@@ -4,6 +4,14 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.0.2 — 2026-11-29
+
+- chore(NUHT-068..071): mark Done and record verification ledger
+- docs(NUHT-068..071): add worklog entries and close NUHT-069, NUHT-073
+- fix(NUHT-068,NUHT-070,NUHT-071,NUHT-073): unsharded render, doctor checks, and sdlc-doctor
+- fix(NUHT-069): name builtin in nuhut-range error and document review-only agent
+- chore(NUHT-067): finish and record verification evidence
+
 ## 6.0.1 — 2026-11-28
 
 ### Fixed
