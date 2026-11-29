@@ -67,7 +67,7 @@ fix is one line — `Read and follow \`AGENTS.md\` in this directory.` — in wh
 the tool in use actually loads. `.ai-sdlc/profile.json` → `harnesses` records what the
 installer wired; a file listed there that no longer mentions `AGENTS.md` was edited since.
 
-Codex, Jules, Zed, Factory, opencode and Antigravity read `AGENTS.md` directly and need no pointer.
+Codex, Jules, Zed, Factory and opencode read `AGENTS.md` directly and need no pointer; Antigravity uses `GEMINI.md`.
 
 ## 3. Charter completeness
 

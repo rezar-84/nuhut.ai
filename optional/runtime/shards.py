@@ -982,8 +982,23 @@ def ledger_row_key(row):
 
 # ---------------------------------------------------------------- render & migrate
 
+def _has_render_shards(project):
+    for d, ext in ((items_dir(project), ".json"), (worklog_dir(project), ".md")):
+        if os.path.isdir(d) and any(n.endswith(ext) for n in os.listdir(d)):
+            return True
+    return False
+
+
 def render(project, check_only=False):
     """Materialize backlog.md and worklog.md from shards + legacy records (or check drift)."""
+    if not _has_render_shards(project):
+        return {
+            "in_sync": True,
+            "unsharded": True,
+            "check_only": bool(check_only),
+            "drift": [],
+            "files": [],
+        }
     pdir = project_dir(project)
     backlog_path = os.path.join(pdir, "backlog.md")
     worklog_path = os.path.join(pdir, "worklog.md")

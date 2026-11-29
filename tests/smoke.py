@@ -4170,7 +4170,7 @@ def test_hooks_command():
     person = dict((k, v) for k, v in os.environ.items()
                   if k not in ("CLAUDECODE", "CLAUDE_PROJECT_DIR", "GEMINI_CLI", "GEMINI_PROJECT_DIR",
                                "CURSOR_PROJECT_DIR", "CURSOR_AGENT", "CODEX_SANDBOX", "AI_SDLC_AGENT",
-                               "AI_SDLC_APPROVAL"))
+                               "AI_SDLC_APPROVAL", "ANTIGRAVITY_AGENT"))
     agent = dict(person, CLAUDE_PROJECT_DIR=d, CLAUDECODE="1")
 
     def fire(script, cmd):

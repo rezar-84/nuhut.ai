@@ -982,7 +982,8 @@ def check_profile(project, out):
     charter = charter_commands(project.charter)
     recorded = profile.get("commands") or {}
     detected = detected_commands(project)
-    differ = [stage for stage in STAGES if stage not in detected
+    differ = [stage for stage in STAGES
+              if not (stage in detected and charter.get(stage, "") == "")
               and recorded.get(stage, "") != ("" if charter.get(stage, "") == "absent"
                                              else charter.get(stage, ""))]
     # A detected command waiting for a blank row is reported once, by check_charter.
@@ -1015,6 +1016,35 @@ def check_profile(project, out):
     if have and want and version_tuple(have) < version_tuple(want):
         out.add("fail", "profile", where + " kit_version",
                 "profile is %s, manifest is %s: an incomplete upgrade" % (have, want))
+
+
+def check_manifest_drift(project, out):
+    """Report kit-managed files that were edited or removed since manifest.json recorded them."""
+    files = (project.manifest or {}).get("files")
+    if not isinstance(files, dict):
+        return
+    root_real = os.path.realpath(project.root)
+    for rel, recorded in sorted(files.items()):
+        if not isinstance(rel, str) or not rel or rel.startswith(("/", "\\")) or ".." in rel.replace("\\", "/").split("/"):
+            continue
+        full = os.path.join(project.root, rel)
+        if not os.path.realpath(full).startswith(root_real + os.sep):
+            continue
+        if not os.path.isfile(full):
+            out.add("warn", "manifest", rel,
+                    "kit file tracked in .ai-sdlc/manifest.json is missing; install.sh --upgrade will restore it",
+                    fix="Run install.sh <this project> --upgrade to restore kit files", who="owner")
+            continue
+        try:
+            with open(full, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+        except (IOError, OSError):
+            continue
+        if digest != recorded:
+            out.add("warn", "manifest", rel,
+                    "kit file differs from .ai-sdlc/manifest.json; install.sh --upgrade will overwrite local edits",
+                    fix="Revert the edit or run install.sh <this project> --upgrade (overwrites local edits to kit files)",
+                    who="owner")
 
 
 def version_tuple(value):
@@ -1238,6 +1268,7 @@ def doctor(project, today=None, use_cache=True):
         check_known_mistakes(project, out)
         check_rollback(project, out, today)
         check_profile(project, out)
+        check_manifest_drift(project, out)
         check_sensitive(project, out)
         check_claims(project, out, today)
         check_specs(project, out, today)
@@ -2691,16 +2722,11 @@ CI_FILES = (("GitHub", ".github/workflows"), ("Gitea", ".gitea/workflows"),
             ("Jenkins", "Jenkinsfile"), ("generic script", "ci/nuhut-check.sh"))
 
 
-def ci_enforcement(project):
-    """(providers, files, has_remote): the CI files the kit recognises that run sdlc.py,
-    looked for at the project root and at the repository's top, and whether git has a
-    remote. File existence, a read of each candidate and `git remote`: nothing slower."""
-    remotes = project.git("remote").split()
+def _iter_ci_files(project):
     tops = [project.root]
     top = project.git("rev-parse", "--show-toplevel").strip()
     if top and os.path.realpath(top) != os.path.realpath(project.root):
         tops.append(top)
-    providers, found = [], []
     for provider, rel in CI_FILES:
         for base in tops:
             path = os.path.join(base, rel)
@@ -2709,15 +2735,24 @@ def ci_enforcement(project):
                 paths = [os.path.join(path, n) for n in sorted(os.listdir(path))
                          if n.endswith((".yml", ".yaml"))]
             for candidate in paths:
-                try:
-                    with open(candidate, encoding="utf-8", errors="replace") as handle:
-                        runs = "sdlc.py" in handle.read(262144)
-                except (IOError, OSError):
-                    runs = False
-                if runs:
-                    found.append(os.path.relpath(candidate, base).replace(os.sep, "/"))
-                    if provider not in providers:
-                        providers.append(provider)
+                yield provider, base, candidate
+
+
+def ci_enforcement(project):
+    """(providers, files_running_sdlc, has_remote): whether any CI file the kit recognises
+    runs sdlc.py."""
+    remotes = [r for r in project.git("remote").splitlines() if r.strip()]
+    providers, found = [], []
+    for provider, base, candidate in _iter_ci_files(project):
+        try:
+            with open(candidate, encoding="utf-8", errors="replace") as handle:
+                runs = "sdlc.py" in handle.read(262144)
+        except (IOError, OSError):
+            runs = False
+        if runs:
+            found.append(os.path.relpath(candidate, base).replace(os.sep, "/"))
+            if provider not in providers:
+                providers.append(provider)
     return providers, found, bool(remotes)
 
 
@@ -2733,10 +2768,23 @@ def check_enforcement(project, out):
                 "enforcement: advisory. This repository has no git remote, so no CI runs the "
                 "kit's checks: they are local only and can be skipped", fix=fix, who="owner")
     elif not providers:
-        out.add("warn", "enforcement", "CI",
-                "enforcement: advisory. No CI file the kit recognises runs sdlc.py (GitHub, "
-                "Gitea, Forgejo, GitLab, Bitbucket, Azure, Jenkins, ci/nuhut-check.sh), so the "
-                "checks are local only and can be skipped", fix=fix, who="owner")
+        existing = []
+        for _, base, candidate in _iter_ci_files(project):
+            rel = os.path.relpath(candidate, base).replace(os.sep, "/")
+            if rel not in existing:
+                existing.append(rel)
+        if existing:
+            out.add("warn", "enforcement", ", ".join(existing[:3]),
+                    "enforcement: advisory. Found CI workflow(s) (%s), but none runs sdlc.py, "
+                    "so the checks are local only and can be skipped" % ", ".join(existing[:3]),
+                    fix="Add `python3 .ai-sdlc/bin/sdlc.py ci-check` (and `doctor --strict`) to "
+                        "%s, and make the host require it" % existing[0],
+                    who="owner")
+        else:
+            out.add("warn", "enforcement", "CI",
+                    "enforcement: advisory. No CI file the kit recognises runs sdlc.py (GitHub, "
+                    "Gitea, Forgejo, GitLab, Bitbucket, Azure, Jenkins, ci/nuhut-check.sh), so the "
+                    "checks are local only and can be skipped", fix=fix, who="owner")
     else:
         out.add("info", "enforcement", ", ".join(found[:3]),
                 "enforcement: CI (%s). It binds only if the host requires that job to pass "
@@ -5341,6 +5389,14 @@ def _cmd_next_id(project, opts, parser):
 def _cmd_render(project, opts, parser):
     """render: backlog.md and worklog.md from the shards."""
     res = _shards_mod.render(project, check_only=opts.check)
+    if res.get("unsharded"):
+        if opts.json:
+            print(json.dumps(res, indent=2))
+        elif opts.check:
+            print("render: unsharded install (no shards in items/ or worklog/) — nothing to render")
+        else:
+            print("render: unsharded install (no shards in items/ or worklog/) — nothing to render; refusing to write")
+        return 0 if opts.check else 1
     if opts.json:
         print(json.dumps(res, indent=2))
     elif opts.check:
