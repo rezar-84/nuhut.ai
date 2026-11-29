@@ -174,6 +174,32 @@ Leave out `verb` for a plain command. The handler is called as
   other than a core command (or asks for `--help`). A broken extension cannot stop
   `doctor`, `finish` or the merge driver.
 
+### Review-only local agent
+
+To register a local CLI as a reviewer without copying a full built-in harness manifest, create a directory with `nuhut-extension.json`:
+
+```json
+{
+  "schema": 1,
+  "id": "local-reviewer",
+  "version": "1.0.0",
+  "nuhut": ">=6.0.0,<7.0.0",
+  "description": "Review-only local agent",
+  "provides": {
+    "agents": [
+      {
+        "id": "local-reviewer",
+        "family": "local-reviewer",
+        "review": ["my-agent", "--prompt", "{prompt}"],
+        "build": null
+      }
+    ]
+  }
+}
+```
+
+Use `"nuhut": ">=6.0.0,<7.0.0"` (or `"builtin"` for kit-bundled extensions). Validate it, add it with `sdlc.py ext add <dir>`, and allow it in **Extensions allowed** (`sdlc.py config --allow-extension local-reviewer`).
+
 Check a manifest before you publish it:
 
 ```sh
