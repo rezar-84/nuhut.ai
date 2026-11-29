@@ -5,14 +5,14 @@
   "tier": "2",
   "effort": "",
   "owner": "software-engineer",
-  "status": "Ready",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/runtime/view"
   ],
   "created": "2026-11-27",
-  "updated": "2026-11-27",
-  "completed": "",
+  "updated": "2026-11-29",
+  "completed": "2026-11-29",
   "summary": "Confirmed: sdlc.py ~3911 falls back to codex when preferred_reviewer is unset and codex is installed (spent a user's Codex budget unasked); config --reviewer (~4405) accepts only codex/claude/gemini, so a registry or extension agent offered by reviewer_choices() cannot be saved; dispatch --reviewer help (~6940) and the viewer default to codex. Derive allowed values from reviewer_choices(); with no reviewer set, ask or use none, never a silent default. Reported from a downstream v6 install that patched the tuples locally to add agy.",
   "approvers": [],
   "waiting_on": "",
