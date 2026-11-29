@@ -5,14 +5,14 @@
   "tier": "2",
   "effort": "",
   "owner": "software-engineer",
-  "status": "Ready",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/runtime/sdlc.py"
   ],
   "created": "2026-11-27",
-  "updated": "2026-11-27",
-  "completed": "",
+  "updated": "2026-11-29",
+  "completed": "2026-11-29",
   "summary": "Reported: charter checks.format said absent while profile.json had a format command (npm run format); doctor did not report it. Compare each charter Commands row with profile.json and name every disagreement.",
   "approvers": [],
   "waiting_on": "",

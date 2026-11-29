@@ -5,14 +5,14 @@
   "tier": "2",
   "effort": "",
   "owner": "software-engineer",
-  "status": "Ready",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/runtime/shards.py"
   ],
   "created": "2026-11-27",
-  "updated": "2026-11-27",
-  "completed": "",
+  "updated": "2026-11-29",
+  "completed": "2026-11-29",
   "summary": "Reported, not yet reproduced here: on an install with no item shards, render --check says backlog.md and worklog.md are out of sync, and render would likely rewrite both from empty shards and wipe their tables. Detect unsharded, report nothing to render, and refuse to write. Test-first on a fixture with tables but no shards.",
   "approvers": [],
   "waiting_on": "",
