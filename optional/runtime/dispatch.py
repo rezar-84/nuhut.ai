@@ -380,8 +380,14 @@ def _create_pr(project, branch, item_meta, summary_note):
     return None, "pushed branch %s to origin, but neither gh nor glab CLI is installed" % branch
 
 
-def select_waves_preview(rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items, sync_refs=False):
-    par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs)
+def _parse_labels(raw):
+    if raw is None:
+        return None
+    return [s.strip().lower() for s in str(raw).split(",") if s.strip()]
+
+
+def select_waves_preview(rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items, sync_refs=False, labels=None):
+    par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs, labels=labels)
     by_id = dict((c["id"], c) for c in par.get("candidates", []))
     waves = []
     count = 0
@@ -440,7 +446,8 @@ def run_dispatch(rt, project, opts):
 
     if dry_run:
         preview = select_waves_preview(
-            rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items, sync_refs=sync_refs
+            rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items,
+            sync_refs=sync_refs, labels=_parse_labels(getattr(opts, "label", None)),
         )
         preview["dry_run"] = True
         preview["workers"] = workers
@@ -719,7 +726,8 @@ def run_dispatch(rt, project, opts):
         if max_items > 0 and len(dispatched) >= max_items:
             break
         project.__init__(project.root)
-        par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs)
+        par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs,
+                                  labels=_parse_labels(getattr(opts, "label", None)))
         by_id = dict((c["id"], c) for c in par.get("candidates", []))
         wave = []
         for grp in par.get("groups", []):

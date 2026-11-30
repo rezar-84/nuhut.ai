@@ -5457,6 +5457,8 @@ def _cmd_item(project, opts, parser):
                 print("  depends: %s" % ", ".join(it["depends"]))
             if it.get("touch"):
                 print("  touch: %s" % ", ".join(it["touch"]))
+            if it.get("requires"):
+                print("  requires: %s" % ", ".join(it["requires"]))
             if _shards_mod.is_hotfix(it):
                 print("  hotfix: since %s · retroactive review: %s" % (
                     it.get("hotfix_at") or "unknown",
@@ -5504,6 +5506,7 @@ def _cmd_item(project, opts, parser):
             "status": status_val,
             "depends": opts.depends or "",
             "touch": opts.touch or "",
+            "requires": getattr(opts, "requires", None) or "",
             "created": today_iso,
             "updated": today_iso,
             "waiting_on": wait_val,
@@ -5591,6 +5594,8 @@ def _cmd_item(project, opts, parser):
             updated["depends"] = opts.depends
         if opts.touch is not None:
             updated["touch"] = opts.touch
+        if getattr(opts, "requires", None) is not None:
+            updated["requires"] = opts.requires
         if opts.waiting_on is not None:
             updated["waiting_on"] = opts.waiting_on
         if opts.park_reason is not None:
@@ -6072,9 +6077,12 @@ def _cmd_claims(project, opts, parser):
                 c["id"], c.get("agent", "?"), c.get("person") or "unknown person", c.get("branch", ""),
                 c.get("since", "")[:10], c.get("last_commit", "")[:10] or "none"))
         return 0
+    raw_labels = getattr(opts, "label", None)
+    labels = [s.strip().lower() for s in raw_labels.split(",") if s.strip()] if raw_labels is not None else None
     result = claims_mod.parallel(
         project, sys.modules[__name__], view_mod,
         sync_refs=getattr(opts, "sync_refs", False),
+        labels=labels,
     )
     if opts.json:
         print(json.dumps(result, indent=2))
@@ -6085,7 +6093,11 @@ def _cmd_claims(project, opts, parser):
         print("conflict %s × %s: %s" % (c["a"], c["b"], ", ".join(c["files"] + c["single_writer"])))
     if result["plan_first"]:
         print("plan first (no Files that change): %s" % ", ".join(x["id"] for x in result["plan_first"]))
-    if not (result["groups"] or result["plan_first"]):
+    if result.get("unmatched_labels"):
+        print("unmatched labels: %s" % ", ".join(
+            "%s (needs %s)" % (x["id"], ",".join(x["requires"])) for x in result["unmatched_labels"]
+        ))
+    if not (result["groups"] or result["plan_first"] or result.get("unmatched_labels")):
         print("no unclaimed Ready items with finished dependencies")
     return 0
 
@@ -6932,6 +6944,7 @@ def build_parser():
                                          "touch the same files")
     pa.add_argument("--sync-refs", dest="sync_refs", action="store_true",
                     help="include remote claims from refs/nuhut/claims/* on origin")
+    pa.add_argument("--label", help="comma-separated runner capability labels to match item requires")
     pa.add_argument("--json", action="store_true")
     it_p = sub.add_parser("item", help="manage sharded work items under <docs>/project/items/<ID>.json")
     it_p.add_argument("action", choices=("add", "set", "show", "list", "triage"))
@@ -6947,6 +6960,7 @@ def build_parser():
     it_p.add_argument("--status", help="status, e.g. Ready, In progress, Parked, Done")
     it_p.add_argument("--depends", help="comma-separated dependency IDs")
     it_p.add_argument("--touch", help="comma-separated file or glob patterns for parallel scheduling")
+    it_p.add_argument("--requires", help="comma-separated runner capability labels required to build/verify")
     it_p.add_argument("--discovered", action="store_true",
                       help="apply charter Discovered defects triage policy (Parked, or Ready with passing bite)")
     it_p.add_argument("--waiting-on", dest="waiting_on", help="who Parked waits on")
@@ -7013,6 +7027,7 @@ def build_parser():
                      help="keep finished branches unmerged instead of merging Done Tier 2/3 items")
     dsp.add_argument("--sync-refs", dest="sync_refs", action="store_true",
                      help="coordinate claims and IDs across clones via refs/nuhut/* on origin")
+    dsp.add_argument("--label", help="comma-separated runner capability labels to match item requires")
     dsp.add_argument("--dry-run", dest="dry_run", action="store_true",
                      help="preview conflict-free waves without claiming or executing")
     dsp.add_argument("--json", action="store_true", help="print dispatch report as JSON")

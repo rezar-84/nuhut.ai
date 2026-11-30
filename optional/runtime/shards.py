@@ -208,6 +208,10 @@ def _clean_ids(values):
     return out
 
 
+def _clean_labels(values):
+    return [tok.lower() for tok in _clean_globs(values)]
+
+
 def normalize_item(data, today=None):
     today = today or datetime.date.today().isoformat()
     raw_id = str(data.get("id") or "").strip()
@@ -255,6 +259,7 @@ def normalize_item(data, today=None):
         "status": status,
         "depends": _clean_ids(data.get("depends")),
         "touch": _clean_globs(data.get("touch")),
+        "requires": _clean_labels(data.get("requires")),
         "created": created,
         "updated": updated,
         "completed": completed,
