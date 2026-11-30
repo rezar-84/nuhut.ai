@@ -5,7 +5,7 @@
   "tier": "2",
   "effort": "",
   "owner": "software-engineer",
-  "status": "In progress",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/runtime/shards.py",
@@ -17,7 +17,7 @@
   ],
   "created": "2026-11-30",
   "updated": "2026-11-30",
-  "completed": "",
+  "completed": "2026-11-30",
   "summary": "Optional requires list on item shards and --label filter on parallel and dispatch so workers only claim items whose capabilities they satisfy.",
   "approvers": [],
   "waiting_on": "",
