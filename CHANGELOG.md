@@ -4,6 +4,13 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.1.0 — 2026-11-30
+
+- chore(NUHT-075,NUHT-076): close Done items and record verification ledger
+- feat(NUHT-075): runner capability labels (requires on items, --label on parallel/dispatch)
+- docs(NUHT-076): document capability labels and remote runner extension pattern
+- plan(NUHT-074): frame lease TTL and renewal plan (Parked for approval)
+
 ## 6.0.2 — 2026-11-29
 
 - chore(NUHT-068..071): mark Done and record verification ledger
