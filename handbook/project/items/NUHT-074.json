@@ -1,0 +1,25 @@
+{
+  "id": "NUHT-074",
+  "title": "Lease TTL and renewal on refs/nuhut/claims/<ID>",
+  "type": "feat",
+  "tier": "1",
+  "effort": "",
+  "owner": "architect",
+  "status": "Parked",
+  "depends": [],
+  "touch": [
+    "optional/runtime/claims.py",
+    "optional/runtime/dispatch.py",
+    "optional/runtime/sdlc.py"
+  ],
+  "created": "2026-11-30",
+  "updated": "2026-11-30",
+  "completed": "",
+  "summary": "Add ttl_seconds and expires_at to claim records and refs/nuhut/claims/<ID>, plus sdlc.py claim --ttl/--renew and dispatch lease heartbeat.",
+  "approvers": [],
+  "waiting_on": "rezar-84",
+  "park_reason": "Tier 1 plan approval: changes claim lease contract",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}
