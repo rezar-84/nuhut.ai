@@ -122,7 +122,7 @@ waves across isolated worktrees (`<git-common-dir>/nuhut/worktrees/<ID>`):
 ```sh
 python3 .ai-sdlc/bin/sdlc.py dispatch --dry-run --workers 3
 python3 .ai-sdlc/bin/sdlc.py dispatch --workers 3 --by claude --reviewer gemini
-python3 .ai-sdlc/bin/sdlc.py dispatch --workers 2 --by codex --pr --sync-refs
+python3 .ai-sdlc/bin/sdlc.py dispatch --workers 2 --by codex --pr --sync-refs --label linux,docker
 ```
 
 Each worker claims its item, runs the configured builder CLI (`claude`, `codex`, `gemini`,
@@ -133,6 +133,49 @@ default branch between waves or opens pull requests with `--pr`. Tier 1 items wi
 approved plan file are skipped, and finished Tier 1 items stop at `Parked` for human
 approval. Redacted run telemetry is written to `.ai-sdlc/dispatch/<run>.json` and shown in
 the viewer.
+
+### Capability labels (`--requires` and `--label`)
+
+When workers run on different hosts (macOS, Linux, GPU runners), tag an item with what it
+needs and pass the runner's capabilities on `parallel` or `dispatch`:
+
+```sh
+python3 .ai-sdlc/bin/sdlc.py item add --title "Sign macOS binary" --requires macos --touch "scripts/sign.sh"
+python3 .ai-sdlc/bin/sdlc.py parallel --sync-refs --label linux,docker   # skips items needing macos
+python3 .ai-sdlc/bin/sdlc.py dispatch --sync-refs --pr --label macos --by claude
+```
+
+### Remote runner via an agent extension (push model)
+
+Pull-based workers running `dispatch --sync-refs --pr` on each machine need no extra
+transport. If you prefer a coordinator on one machine to push builds to another host,
+register a `provides.agents` entry in a project extension (or pass `--by cmd:<script>`)
+whose `build` command sends `{prompt}` and the current branch to the remote host (for
+example over SSH), waits for the remote host to push its commits, and pulls them back
+into the local worktree before `dispatch` runs `verify` and `finish`:
+
+```json
+{
+  "schema": 1,
+  "id": "remote-worker",
+  "version": "1.0.0",
+  "nuhut": ">=6.0.0,<7.0.0",
+  "description": "Push build turns to a remote runner over SSH",
+  "provides": {
+    "agents": [
+      {
+        "id": "remote-worker",
+        "family": "claude",
+        "build": ["scripts/remote-build.sh", "{prompt}"],
+        "review": null
+      }
+    ]
+  }
+}
+```
+
+Add it with `sdlc.py ext add`, allow it in **Extensions allowed**
+(`sdlc.py config --allow-extension remote-worker`), and run `sdlc.py dispatch --by remote-worker`.
 
 ## Controlled self-healing (`Discovered defects`)
 

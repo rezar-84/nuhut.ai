@@ -1,0 +1,24 @@
+{
+  "id": "NUHT-076",
+  "title": "Document push-based remote runner extension pattern",
+  "type": "docs",
+  "tier": "3",
+  "effort": "",
+  "owner": "software-engineer",
+  "status": "In progress",
+  "depends": [],
+  "touch": [
+    "docs/multi-agent.md",
+    "docs/extensions.md"
+  ],
+  "created": "2026-11-30",
+  "updated": "2026-11-30",
+  "completed": "",
+  "summary": "Document how to wrap a remote runner via provides.agents or --by cmd:<script> on top of Plan A.",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}
