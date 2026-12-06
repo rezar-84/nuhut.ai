@@ -131,7 +131,19 @@ one does not re-derive it. In the worklog entry, or the backlog row for a park:
 
 A handoff that says "continued work on the feature" has handed off nothing.
 
-## 6. What the charter must say
+## 6. Model economy and routing
+
+When `Model economy` is enabled (`sdlc.py config --model-economy on`), split work by risk
+tier and phase rather than running one frontier model on every turn:
+
+- **Tier 3**: `fast` slot, `Lean` effort; escalate to `standard` only if verification fails.
+- **Tier 2**: `fast` (economy) or `standard` (balanced) on attempt 1; escalate on repair.
+- **Tier 1**: `frontier` for planning and review; `standard` or `frontier` for build.
+
+Use `sdlc.py route <ID>` to inspect the resolved slot, effort, and budget cap before
+fanning out, and pass the resolved tier and effort explicitly to every subagent.
+
+## 7. What the charter must say
 
 The **Concurrency** row records: how many agents work here, how a claim is taken and
 released, which files are single-writer beyond the list above, and whether agents may
