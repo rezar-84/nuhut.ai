@@ -143,6 +143,59 @@
     ]);
     grid.appendChild(tokenCard);
 
+    // Card 1b: Model Economy & Multi-Model Routing
+    var me = kit.model_economy || { enabled: false, preset: "off", speed: "balanced", max_budget_minutes: 0, max_escalations: 0 };
+    var meOn = !!me.enabled;
+    var mePending = !LIVE && (STAGED_KIT.config.model_economy !== undefined || STAGED_KIT.config.routing_preset !== undefined);
+    var economyCard = el("div", { cls: "kit-card" + (meOn ? " token-hero" : "") }, [
+      el("h2", null, [
+        el("span", { text: "Model Economy & Routing" }),
+        el("span", {
+          cls: "stamp " + (meOn ? "ok" : ""),
+          text: meOn ? ("ACTIVE · " + String(me.preset || "economy").toUpperCase()) : "OFF"
+        })
+      ]),
+      el("div", { cls: "muted", style: "font-size: 12px; line-height: 1.45;" }, [
+        document.createTextNode("Splits multi-agent dispatch across "),
+        el("code", { text: "fast" }),
+        document.createTextNode(" / "),
+        el("code", { text: "standard" }),
+        document.createTextNode(" / "),
+        el("code", { text: "frontier" }),
+        document.createTextNode(" slots by risk tier and phase, escalates automatically on repair retries, and enforces per-tier charter budgets.")
+      ]),
+      el("div", { cls: "constraint-row", style: "margin-top: 6px;" }, [
+        el("div", { cls: "constraint-label" }, [
+          el("strong", { text: "Routing Preset" }),
+          el("span", { text: "Economy (fast T2/T3 + escalate) · Balanced · Quality" })
+        ]),
+        makeSegControl([["off", "Off"], ["economy", "Economy"], ["balanced", "Balanced"], ["quality", "Quality"]], me.preset || "off", STAGED_KIT.config.routing_preset, function (v) {
+          kitApi("/api/config", { routing_preset: v }, "python3 .ai-sdlc/bin/sdlc.py config --routing-preset " + v, "Routing preset=" + v);
+        })
+      ]),
+      el("div", { cls: "constraint-row" }, [
+        el("div", { cls: "constraint-label" }, [
+          el("strong", { text: "Speed Preset" }),
+          el("span", { text: "Tunes timeout caps, verify speed, and effort bias" })
+        ]),
+        makeSegControl([["fast", "Fast"], ["balanced", "Balanced"], ["thorough", "Thorough"]], me.speed || "balanced", STAGED_KIT.config.speed_preset, function (v) {
+          kitApi("/api/config", { speed_preset: v }, "python3 .ai-sdlc/bin/sdlc.py config --speed " + v, "Speed preset=" + v);
+        })
+      ]),
+      el("div", { style: "display: flex; gap: 8px; align-items: center; margin-top: 6px;" }, [
+        el("button", {
+          cls: "cmd-btn " + (meOn ? "" : "primary") + (mePending ? " pending" : ""),
+          "aria-pressed": meOn ? "true" : "false",
+          text: meOn ? "Disable Model Economy Mode" : "Enable Model Economy Mode",
+          on: { click: function () {
+            var targetState = !meOn ? "on" : "off";
+            kitApi("/api/config", { model_economy: targetState }, "python3 .ai-sdlc/bin/sdlc.py config --model-economy " + targetState, "Model Economy " + targetState);
+          } }
+        })
+      ])
+    ]);
+    grid.appendChild(economyCard);
+
     // Card 2: Kit Constraints & Second-Reviewer Policy
     function makeSegControl(options, currentVal, stagedVal, onPick) {
       var grp = el("div", { cls: "seg-group", role: "group" });

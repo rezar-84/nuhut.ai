@@ -60,6 +60,11 @@
     var cfg = STAGED_KIT.config || {};
     var cfgArgs = [];
     if (cfg.token_saving !== undefined) cfgArgs.push("--token-saving " + (cfg.token_saving === true || cfg.token_saving === "on" ? "on" : "off"));
+    if (cfg.model_economy !== undefined) cfgArgs.push("--model-economy " + (cfg.model_economy === true || cfg.model_economy === "on" ? "on" : "off"));
+    if (cfg.routing_preset) cfgArgs.push("--routing-preset " + cfg.routing_preset);
+    if (cfg.speed_preset) cfgArgs.push("--speed " + cfg.speed_preset);
+    if (cfg.max_budget_minutes !== undefined) cfgArgs.push("--max-budget-minutes " + cfg.max_budget_minutes);
+    if (cfg.max_escalations !== undefined) cfgArgs.push("--max-escalations " + cfg.max_escalations);
     if (cfg.effort) cfgArgs.push("--effort " + cfg.effort);
     if (cfg.independent_review) {
       var cliIr = cfg.independent_review === "none" ? "none" : (cfg.independent_review === "Tier 1 and 2" ? "tier1-2" : "tier1");
@@ -156,6 +161,21 @@
       if (payload.tier_rules) c.tier_rules = payload.tier_rules;
       if (payload.dev_method) c.dev_method = payload.dev_method;
       if (payload.acquisition_profile) c.acquisition_profile = payload.acquisition_profile;
+      var me = M.kit.model_economy = M.kit.model_economy || { enabled: false, preset: "off", speed: "balanced" };
+      if (payload.model_economy !== undefined) {
+        var meOn = payload.model_economy === "on" || payload.model_economy === true;
+        me.enabled = meOn;
+        me.preset = meOn ? (me.preset && me.preset !== "off" ? me.preset : "economy") : "off";
+        me.enforce_budgets = meOn;
+      }
+      if (payload.routing_preset) {
+        me.preset = payload.routing_preset;
+        me.enabled = payload.routing_preset !== "off";
+        me.enforce_budgets = me.enabled;
+      }
+      if (payload.speed_preset) me.speed = payload.speed_preset;
+      if (payload.max_budget_minutes !== undefined) me.max_budget_minutes = Number(payload.max_budget_minutes) || 0;
+      if (payload.max_escalations !== undefined) me.max_escalations = Number(payload.max_escalations) || 0;
       if (payload.checks) {
         inst.commands = inst.commands || {};
         Object.keys(payload.checks).forEach(function (st) {

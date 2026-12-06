@@ -1,0 +1,31 @@
+{
+  "id": "NUHT-077",
+  "title": "Model economy mode: task-aware model routing, retry escalation, budget enforcement, and speed/effort presets",
+  "type": "feat",
+  "tier": "2",
+  "effort": "",
+  "owner": "architect",
+  "status": "In progress",
+  "depends": [],
+  "touch": [
+    "optional/runtime/routing.py",
+    "optional/runtime/dispatch.py",
+    "optional/runtime/sdlc.py",
+    "optional/runtime/view.py",
+    "optional/runtime/view/",
+    "install.py",
+    "docs/cli.md",
+    "README.md",
+    "template/docs/process/10-multi-agent.md"
+  ],
+  "created": "2026-12-06",
+  "updated": "2026-12-06",
+  "completed": "",
+  "summary": "",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

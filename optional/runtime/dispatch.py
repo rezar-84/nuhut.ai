@@ -303,16 +303,25 @@ def _extract_builder_notes(stdout_text, title):
 
 
 def _run_builder_turn(rt, harness_kind, harness_cmd, model, prompt, wt_path, item_meta, attempt, timeout,
-                      table=None):
+                      table=None, route=None):
     env = dict(os.environ)
     env["NUHUT_DISPATCH_WORKER"] = "1"
     env["NUHUT_ITEM_ID"] = item_meta["id"]
     env["NUHUT_ITEM_TIER"] = str(item_meta.get("tier") or "2")
     env["NUHUT_ITEM_TYPE"] = str(item_meta.get("type") or "feat")
-    env["NUHUT_ITEM_EFFORT"] = str(item_meta.get("effort") or "Normal")
+    env["NUHUT_ITEM_EFFORT"] = str((route or {}).get("effort") or item_meta.get("effort") or "Normal")
     env["NUHUT_ATTEMPT"] = str(attempt)
     env["NUHUT_WORKTREE"] = wt_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if isinstance(route, dict):
+        env["NUHUT_MODEL_TIER"] = str(route.get("model_tier") or "default")
+        env["NUHUT_ROUTING_PRESET"] = str(route.get("preset") or "off")
+        env["NUHUT_SPEED_PRESET"] = str(route.get("speed") or "balanced")
+        env["NUHUT_ESCALATED"] = "1" if route.get("escalated") else "0"
+        if route.get("budget_minutes") is not None:
+            env["NUHUT_BUDGET_MINUTES"] = str(route["budget_minutes"])
+        if route.get("budget_tokens") is not None:
+            env["NUHUT_BUDGET_TOKENS"] = str(route["budget_tokens"])
 
     if harness_kind == "cmd":
         rc, out_b, err_b, timed_out = rt._run_isolated(
@@ -321,7 +330,7 @@ def _run_builder_turn(rt, harness_kind, harness_cmd, model, prompt, wt_path, ite
     else:
         args_tpl, model_flag = (table or rt.v5_agent_table("build"))[harness_kind]
         args = [part.replace("{prompt}", prompt) for part in args_tpl]
-        if model:
+        if model and model_flag:
             args += [model_flag, model]
         rc, out_b, err_b, timed_out = rt._run_isolated(
             args, cwd=wt_path, timeout=timeout, shell=False, env=env
@@ -386,7 +395,9 @@ def _parse_labels(raw):
     return [s.strip().lower() for s in str(raw).split(",") if s.strip()]
 
 
-def select_waves_preview(rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items, sync_refs=False, labels=None):
+def select_waves_preview(rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items,
+                         sync_refs=False, labels=None, routing_mod=None, harness="",
+                         preset_override="", speed_override="", explicit_model="", explicit_timeout=1800):
     par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs, labels=labels)
     by_id = dict((c["id"], c) for c in par.get("candidates", []))
     waves = []
@@ -412,11 +423,24 @@ def select_waves_preview(rt, project, claims_mod, view_mod, allowed_tiers, worke
         elif t in allowed_tiers and (max_items <= 0 or count < max_items):
             waves.append([pf["id"]])
             count += 1
-    return {
+    out = {
         "waves": waves,
         "conflicts": par.get("conflicts", []),
         "skipped_tier1_unplanned": skipped_t1,
     }
+    if routing_mod is not None:
+        merged_map = shards.merged_items(project)
+        routes = {}
+        for w in waves:
+            for iid in w:
+                meta = merged_map.get(iid) or by_id.get(iid) or {"id": iid, "tier": "2"}
+                routes[iid] = routing_mod.resolve_route(
+                    project, rt, meta, harness=harness, phase="build", attempt=1,
+                    explicit_model=explicit_model, preset_override=preset_override,
+                    speed_override=speed_override, explicit_timeout=explicit_timeout,
+                )
+        out["routes"] = routes
+    return out
 
 
 def run_dispatch(rt, project, opts):
@@ -425,14 +449,32 @@ def run_dispatch(rt, project, opts):
     view_mod = rt.runtime_module("view")
     finish_mod = rt.runtime_module("finish")
     slop_mod = rt.runtime_module("slop")
+    routing_mod = rt.runtime_module("routing")
 
     if not claims_mod.common_dir(project):
         return {"error": "not a git repository"}, 2
 
-    workers = max(1, int(getattr(opts, "workers", 1) or 1))
+    route_cfg = routing_mod.load_config(project, rt)
+    preset_override = getattr(opts, "preset", None) or ""
+    if getattr(opts, "economy", False) and not preset_override:
+        preset_override = "economy"
+    effective_preset = preset_override or route_cfg["preset"]
+    speed_override = getattr(opts, "speed", None) or ""
+    effective_speed = speed_override or route_cfg["speed"]
+    no_escalate = bool(getattr(opts, "no_escalate", False))
+    escalate_flag = False if no_escalate else None
+
+    workers_arg = getattr(opts, "workers", None)
+    workers = max(1, int(workers_arg or 1))
     max_items = max(0, int(getattr(opts, "max_items", 0) or 0))
     max_retries = max(0, int(getattr(opts, "max_retries", 1) or 1))
     timeout = max(5, int(getattr(opts, "timeout", 1800) or 1800))
+    max_budget_min = getattr(opts, "max_budget_minutes", None)
+    if max_budget_min is None:
+        max_budget_min = route_cfg.get("max_budget_minutes", 0)
+    max_escalations = getattr(opts, "max_escalations", None)
+    if max_escalations is None:
+        max_escalations = route_cfg.get("max_escalations", 0)
     sync_refs = bool(getattr(opts, "sync_refs", False))
     dry_run = bool(getattr(opts, "dry_run", False))
     pr_mode = bool(getattr(opts, "pr", False))
@@ -445,13 +487,20 @@ def run_dispatch(rt, project, opts):
         return {"error": "--tier must contain at least one of 1, 2, 3"}, 2
 
     if dry_run:
+        by_hint = getattr(opts, "by", None) or ""
+        harness_hint = "" if by_hint.startswith("cmd:") else by_hint
         preview = select_waves_preview(
             rt, project, claims_mod, view_mod, allowed_tiers, workers, max_items,
             sync_refs=sync_refs, labels=_parse_labels(getattr(opts, "label", None)),
+            routing_mod=routing_mod, harness=harness_hint,
+            preset_override=preset_override, speed_override=speed_override,
+            explicit_model=getattr(opts, "model", None) or "", explicit_timeout=timeout,
         )
         preview["dry_run"] = True
         preview["workers"] = workers
         preview["allowed_tiers"] = sorted(allowed_tiers)
+        preview["routing_preset"] = effective_preset
+        preview["speed_preset"] = effective_speed
         return preview, 0
 
     by_spec = getattr(opts, "by", None) or ""
@@ -478,6 +527,9 @@ def run_dispatch(rt, project, opts):
     run_started = time.time()
     run_stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     coord_lock = threading.RLock()
+    tracker = routing_mod.BudgetTracker(max_minutes=max_budget_min, max_escalations=max_escalations)
+    budget_stopped = False
+    budget_stop_reason = ""
     wt_base = _worktree_base(project, claims_mod, getattr(opts, "worktree_root", None))
     os.makedirs(wt_base, exist_ok=True)
 
@@ -554,13 +606,43 @@ def run_dispatch(rt, project, opts):
             attempts_used = 0
             verify_run_id = ""
             slop_strict = slop_mod.mode(wt_project, rt.labelled) == "strict"
+            last_route = None
+            attempt_routes = []
 
             for attempt in range(1, max_retries + 2):
                 attempts_used = attempt
-                prompt = _build_prompt(rt, wt_project, item_meta, attempt=attempt, failure_report=last_diag)
+                can_esc = tracker.can_escalate()
+                eff_escalate = escalate_flag if escalate_flag is not None else can_esc
+                route = routing_mod.resolve_route(
+                    wt_project, rt, item_meta,
+                    harness="" if harness_kind == "cmd" else harness_kind,
+                    phase="repair" if attempt > 1 else "build",
+                    attempt=attempt,
+                    explicit_model=builder_model,
+                    preset_override=preset_override,
+                    speed_override=speed_override,
+                    explicit_timeout=timeout,
+                    escalate_override=eff_escalate,
+                )
+                last_route = route
+                attempt_routes.append({
+                    "attempt": attempt,
+                    "model_tier": route["model_tier"],
+                    "model": route["model"] or ("%s-default" % agent_name),
+                    "effort": route["effort"],
+                    "escalated": route["escalated"],
+                    "timeout_seconds": route["timeout_seconds"],
+                })
+                tracker.record_turn(route)
+                item_meta_turn = dict(item_meta)
+                item_meta_turn["effort"] = route["effort"]
+                turn_model = route["model"] or builder_model
+                turn_timeout = route["timeout_seconds"]
+
+                prompt = _build_prompt(rt, wt_project, item_meta_turn, attempt=attempt, failure_report=last_diag)
                 rc, out_s, err_s, timed_out = _run_builder_turn(
-                    rt, harness_kind, harness_cmd, builder_model, prompt, wt_path, item_meta, attempt, timeout,
-                    table=build_table,
+                    rt, harness_kind, harness_cmd, turn_model, prompt, wt_path, item_meta_turn, attempt, turn_timeout,
+                    table=build_table, route=route,
                 )
                 last_stdout = out_s
                 wt_project.__init__(wt_path)
@@ -569,7 +651,7 @@ def run_dispatch(rt, project, opts):
                     last_diag = "Builder exited 0 without modifying or adding any product/test files."
                     continue
 
-                v_summary, _ = rt.verify(wt_project, None, timeout, item=item_id)
+                v_summary, _ = rt.verify(wt_project, None, turn_timeout, item=item_id)
                 verify_run_id = v_summary.get("run") or ""
                 slop_failures = []
                 if slop_strict:
@@ -584,7 +666,7 @@ def run_dispatch(rt, project, opts):
                     break
 
                 last_diag = _failure_diagnostics(
-                    rt, wt_project, v_summary, slop_failures, rc, err_s or out_s, timed_out, timeout
+                    rt, wt_project, v_summary, slop_failures, rc, err_s or out_s, timed_out, turn_timeout
                 )
 
             _copy_evidence_back(wt_path, project)
@@ -596,14 +678,18 @@ def run_dispatch(rt, project, opts):
                 return {
                     "item": item_id, "ok": False, "status": "verify_failed", "branch": branch,
                     "attempts": attempts_used, "verify_run": verify_run_id,
+                    "routes": attempt_routes,
                     "error": last_diag[:1500] or "verification failed",
                     "seconds": round(time.time() - started_item, 2),
                 }
 
+            used_model = (last_route or {}).get("model") or model_name
+            elapsed_min = max(0.1, round((time.time() - started_item) / 60.0, 1))
             trailers_text = "\n".join([
                 "Work-Item: %s" % item_id,
                 "Agent: %s" % agent_name,
-                "Model: %s" % model_name,
+                "Model: %s" % used_model,
+                "Minutes: %s" % elapsed_min,
             ])
             commit_type = item_meta.get("type") or "feat"
             if commit_type == "defect":
@@ -637,9 +723,20 @@ def run_dispatch(rt, project, opts):
                 rev_role = item_meta.get("owner") or "qa"
                 if not os.path.isfile(wt_project.path(os.path.join(wt_project.docs, "roles", rev_role + ".md"))):
                     rev_role = "qa"
+                rev_route = routing_mod.resolve_route(
+                    wt_project, rt, item_meta,
+                    harness="" if eff_rev.startswith("cmd:") else eff_rev,
+                    phase="review", attempt=1,
+                    explicit_model=reviewer_model,
+                    preset_override=preset_override,
+                    speed_override=speed_override,
+                    explicit_timeout=timeout,
+                )
+                eff_rev_model = reviewer_model or rev_route["model"] or None
+                tracker.record_turn(rev_route)
                 rev_rel, rev_rec, rev_err = rt.review(
                     wt_project, item_id, rev_role, eff_rev,
-                    model=reviewer_model or None, stage="ship", timeout=timeout,
+                    model=eff_rev_model, stage="ship", timeout=rev_route["timeout_seconds"],
                 )
                 if rev_err:
                     _cleanup_worktree_before_release(wt_path, provisioned_aisdlc)
@@ -706,6 +803,11 @@ def run_dispatch(rt, project, opts):
                 "branch": branch,
                 "commit": head_sha,
                 "attempts": attempts_used,
+                "model": used_model,
+                "model_tier": (last_route or {}).get("model_tier") or "default",
+                "effort": (last_route or {}).get("effort") or "Normal",
+                "escalated": any(r.get("escalated") for r in attempt_routes),
+                "routes": attempt_routes,
                 "verify_run": verify_run_id,
                 "summary": summary_note,
                 "discovered": discovered_list,
@@ -724,6 +826,11 @@ def run_dispatch(rt, project, opts):
 
     while True:
         if max_items > 0 and len(dispatched) >= max_items:
+            break
+        ok_budget, stop_reason = tracker.can_start_wave()
+        if not ok_budget:
+            budget_stopped = True
+            budget_stop_reason = stop_reason
             break
         project.__init__(project.root)
         par = claims_mod.parallel(project, rt, view_mod, sync_refs=sync_refs,
@@ -836,6 +943,8 @@ def run_dispatch(rt, project, opts):
         "builder": by_spec,
         "model": model_name,
         "reviewer": reviewer_spec or "",
+        "routing_preset": effective_preset,
+        "speed_preset": effective_speed,
         "workers": workers,
         "allowed_tiers": sorted(allowed_tiers),
         "auto_merge": auto_merge,
@@ -844,6 +953,9 @@ def run_dispatch(rt, project, opts):
         "items": dispatched,
         "passed": passed_count,
         "failed": failed_count,
+        "budget_stopped": budget_stopped,
+        "budget_stop_reason": budget_stop_reason,
+        "economy": tracker.summary(),
         "discovered_filed": discovered_filed,
         "seconds": round(time.time() - run_started, 2),
     }
@@ -853,12 +965,23 @@ def run_dispatch(rt, project, opts):
 
 def format_dispatch_report(report):
     if report.get("dry_run"):
+        preset = report.get("routing_preset") or "off"
+        speed = report.get("speed_preset") or "balanced"
         lines = [
-            "dispatch (dry run): %d wave(s), workers=%d, tiers=%s"
-            % (len(report.get("waves", [])), report.get("workers", 1), ",".join(report.get("allowed_tiers", [])))
+            "dispatch (dry run): %d wave(s), workers=%d, tiers=%s, routing=%s, speed=%s"
+            % (len(report.get("waves", [])), report.get("workers", 1),
+               ",".join(report.get("allowed_tiers", [])), preset, speed)
         ]
+        routes = report.get("routes") or {}
         for idx, w in enumerate(report.get("waves", []), 1):
             lines.append("  wave %d: %s" % (idx, ", ".join(w)))
+            for iid in w:
+                rt_info = routes.get(iid)
+                if rt_info and rt_info.get("economy_enabled"):
+                    lines.append("    %s  slot=%-8s model=%-16s effort=%-6s timeout=%ds" % (
+                        iid, rt_info.get("model_tier", ""), rt_info.get("model") or "default",
+                        rt_info.get("effort", "Normal"), rt_info.get("timeout_seconds", 0),
+                    ))
         if report.get("skipped_tier1_unplanned"):
             lines.append("  skipped Tier 1 without plan: %s" % ", ".join(report["skipped_tier1_unplanned"]))
         if not report.get("waves"):
@@ -866,7 +989,7 @@ def format_dispatch_report(report):
         return "\n".join(lines)
 
     lines = [
-        "dispatch %s: %d passed, %d failed in %.1fs (waves=%d, workers=%d)"
+        "dispatch %s: %d passed, %d failed in %.1fs (waves=%d, workers=%d, routing=%s)"
         % (
             report.get("run_id", ""),
             report.get("passed", 0),
@@ -874,13 +997,15 @@ def format_dispatch_report(report):
             report.get("seconds", 0.0),
             len(report.get("waves", [])),
             report.get("workers", 1),
+            report.get("routing_preset", "off"),
         )
     ]
     for r in report.get("items", []):
         if r.get("ok"):
             m_tag = "merged" if r.get("merged") else ("PR " + r["pr_url"] if r.get("pr_url") else "branch " + r.get("branch", ""))
-            lines.append("  PASS  %-10s %-8s attempts=%d  %s" % (
-                r["item"], r.get("status", "Done"), r.get("attempts", 1), m_tag
+            esc_tag = " [escalated]" if r.get("escalated") else ""
+            lines.append("  PASS  %-10s %-8s attempts=%d  %s%s" % (
+                r["item"], r.get("status", "Done"), r.get("attempts", 1), m_tag, esc_tag
             ))
         else:
             lines.append("  FAIL  %-10s %-14s %s" % (
@@ -888,6 +1013,13 @@ def format_dispatch_report(report):
             ))
         if r.get("teardown_error"):
             lines.append("  WARN  %-10s teardown failed: %s" % (r["item"], r["teardown_error"][:120]))
+    econ = report.get("economy") or {}
+    if econ.get("turns"):
+        lines.append("  economy: %d turn(s), %d escalation(s), est. relative savings vs all-frontier: %.1f%%" % (
+            econ.get("turns", 0), econ.get("escalations", 0), econ.get("estimated_relative_savings_pct", 0.0)
+        ))
+    if report.get("budget_stopped"):
+        lines.append("  stopped: %s" % (report.get("budget_stop_reason") or "budget ceiling reached"))
     if report.get("discovered_filed"):
         lines.append("  discovered defects filed (Parked): %s" % ", ".join(report["discovered_filed"]))
     if report.get("telemetry_path"):

@@ -4124,6 +4124,9 @@ def kit_status(project):
                ", ".join(available_agent_clis) or "none")
         )
 
+    routing_mod = runtime_module("routing")
+    model_economy = routing_mod.load_config(project, sys.modules[__name__])
+
     return {
         "kit_version": project.manifest.get("kit_version") or project.profile.get("kit_version") or "unknown",
         "docs_dir": project.docs,
@@ -4131,6 +4134,7 @@ def kit_status(project):
         "profile": doc_profile,
         "has_process_docs": has_process_docs,
         "token_saving": token_saving,
+        "model_economy": model_economy,
         "constraints": {
             "effort_mode": effort_resolved,
             "effort_state": effort_state,
@@ -4479,6 +4483,83 @@ def configure_kit(project, changes):
                                 ", ".join("`%s`" % i for i in have))
         applied.append("Extensions allowed=%s (takes effect once this charter change is on "
                        "the default branch)" % ", ".join(have))
+
+    if any(k in changes and changes[k] is not None for k in (
+            "model_economy", "routing_preset", "speed_preset", "model_slots",
+            "max_budget_minutes", "max_escalations")):
+        routing_mod = runtime_module("routing")
+        me_cfg = routing_mod.load_config(project, sys.modules[__name__])
+        if changes.get("model_economy") is not None:
+            raw_me = changes["model_economy"]
+            on_me = raw_me in (True, "on", "true", "1", 1)
+            me_cfg["enabled"] = on_me
+            if on_me:
+                if me_cfg["preset"] == "off":
+                    me_cfg["preset"] = "economy"
+                me_cfg["enforce_budgets"] = True
+                text = _set_charter_row(text, "Model economy", "`%s`" % me_cfg["preset"])
+                applied.append("model_economy=on (preset=%s, speed=%s, budget enforcement on)" % (
+                    me_cfg["preset"], me_cfg["speed"]))
+            else:
+                me_cfg["preset"] = "off"
+                me_cfg["enforce_budgets"] = False
+                text = _set_charter_row(text, "Model economy", "`off`")
+                applied.append("model_economy=off")
+        if changes.get("routing_preset") is not None:
+            rp = str(changes["routing_preset"]).strip().lower()
+            if rp not in routing_mod.ROUTING_PRESETS:
+                return None, "routing_preset must be one of: %s" % ", ".join(routing_mod.ROUTING_PRESETS)
+            me_cfg["preset"] = rp
+            me_cfg["enabled"] = rp != "off"
+            me_cfg["enforce_budgets"] = rp != "off"
+            text = _set_charter_row(text, "Model economy", "`%s`" % rp)
+            applied.append("routing_preset=%s" % rp)
+        if changes.get("speed_preset") is not None:
+            sp = str(changes["speed_preset"]).strip().lower()
+            if sp not in routing_mod.SPEED_PRESETS:
+                return None, "speed_preset must be one of: %s" % ", ".join(routing_mod.SPEED_PRESETS)
+            me_cfg["speed"] = sp
+            applied.append("speed_preset=%s" % sp)
+        if changes.get("model_slots") is not None:
+            raw_slots = changes["model_slots"]
+            if isinstance(raw_slots, dict):
+                parsed_slots, slot_err = raw_slots, None
+            else:
+                parsed_slots, slot_err = routing_mod.parse_model_slots(raw_slots)
+            if slot_err:
+                return None, slot_err
+            merged_models = dict(me_cfg.get("models") or {})
+            for k, v in parsed_slots.items():
+                if isinstance(v, dict) and isinstance(merged_models.get(k), dict):
+                    sub_m = dict(merged_models[k])
+                    sub_m.update(v)
+                    merged_models[k] = sub_m
+                else:
+                    merged_models[k] = v
+            me_cfg["models"] = merged_models
+            applied.append("model_slots=%s" % json.dumps(parsed_slots, sort_keys=True))
+        if changes.get("max_budget_minutes") is not None:
+            try:
+                mbm = max(0, int(changes["max_budget_minutes"]))
+            except (TypeError, ValueError):
+                return None, "max_budget_minutes must be a non-negative integer"
+            me_cfg["max_budget_minutes"] = mbm
+            applied.append("max_budget_minutes=%d" % mbm)
+        if changes.get("max_escalations") is not None:
+            try:
+                mesc = max(0, int(changes["max_escalations"]))
+            except (TypeError, ValueError):
+                return None, "max_escalations must be a non-negative integer"
+            me_cfg["max_escalations"] = mesc
+            applied.append("max_escalations=%d" % mesc)
+        extra_profile["model_economy"] = me_cfg
+
+    if changes.get("agent_budget") is not None:
+        raw_ab = re.sub(r"[\r\n]+", " ", str(changes["agent_budget"])).strip()
+        if not raw_ab:
+            return None, "agent_budget cannot be empty"
+        text = _set_charter_row(text, "Agent budget per tier", raw_ab)
+        applied.append("Agent budget per tier=%s" % raw_ab)
 
     if changes.get("notify_webhook"):
         name = str(changes["notify_webhook"]).strip()
@@ -6286,6 +6367,69 @@ def _cmd_ci_check(project, opts, parser):
     return 1 if result["findings"] else 0
 
 
+def _cmd_route(project, opts, parser):
+    """route: preview the resolved model, effort, escalation, and timeout for an item."""
+    routing_mod = runtime_module("routing")
+    shards_mod = runtime_module("shards")
+    item_id = opts.item
+    merged = shards_mod.merged_items(project)
+    meta = merged.get(item_id)
+    if not meta:
+        sys.stderr.write("route: item %s not found\n" % item_id)
+        return 2
+    harness = getattr(opts, "by", None) or ""
+    if harness.startswith("cmd:"):
+        harness = ""
+    preset_override = getattr(opts, "preset", None) or ""
+    if getattr(opts, "economy", False) and not preset_override:
+        preset_override = "economy"
+    speed_override = getattr(opts, "speed", None) or ""
+    phase = getattr(opts, "phase", None) or ""
+    if phase:
+        res = routing_mod.resolve_route(
+            project, sys.modules[__name__], meta, harness=harness, phase=phase,
+            attempt=getattr(opts, "attempt", 1) or 1,
+            explicit_model=getattr(opts, "model", None) or "",
+            preset_override=preset_override, speed_override=speed_override,
+            explicit_timeout=getattr(opts, "timeout", 1800) or 1800,
+        )
+        if opts.json:
+            print(json.dumps(res, indent=2))
+        else:
+            print("%s (%s, attempt %d): slot=%s model=%s effort=%s timeout=%ds" % (
+                res["item"], res["phase"], res["attempt"], res["model_tier"],
+                res["model"] or "default", res["effort"], res["timeout_seconds"]))
+            print("  %s" % res["reason"])
+        return 0
+
+    phases = {}
+    for ph, att in (("plan", 1), ("build", 1), ("repair", 2), ("review", 1)):
+        phases[ph] = routing_mod.resolve_route(
+            project, sys.modules[__name__], meta, harness=harness, phase=ph,
+            attempt=att, explicit_model=getattr(opts, "model", None) or "",
+            preset_override=preset_override, speed_override=speed_override,
+            explicit_timeout=getattr(opts, "timeout", 1800) or 1800,
+        )
+    out = {
+        "item": item_id,
+        "tier": str(meta.get("tier") or "2"),
+        "title": meta.get("title") or "",
+        "config": routing_mod.load_config(project, sys.modules[__name__]),
+        "phases": phases,
+    }
+    if opts.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print("route %s (Tier %s) · preset=%s · speed=%s" % (
+            item_id, out["tier"], phases["build"]["preset"], phases["build"]["speed"]))
+        for ph in ("plan", "build", "repair", "review"):
+            r = phases[ph]
+            esc = " [escalated]" if r.get("escalated") else ""
+            print("  %-6s  slot=%-8s  model=%-18s  effort=%-6s  timeout=%ds%s" % (
+                ph, r["model_tier"], r["model"] or "default", r["effort"], r["timeout_seconds"], esc))
+    return 0
+
+
 def _cmd_config(project, opts, parser):
     """config: inspect or update kit constraints."""
     changes = {}
@@ -6311,6 +6455,20 @@ def _cmd_config(project, opts, parser):
         changes["preferred_reviewer"] = opts.reviewer
     if opts.token_saving:
         changes["token_saving"] = opts.token_saving
+    if getattr(opts, "model_economy", None):
+        changes["model_economy"] = opts.model_economy
+    if getattr(opts, "routing_preset", None):
+        changes["routing_preset"] = opts.routing_preset
+    if getattr(opts, "speed_preset", None):
+        changes["speed_preset"] = opts.speed_preset
+    if getattr(opts, "model_slots", None):
+        changes["model_slots"] = opts.model_slots
+    if getattr(opts, "max_budget_minutes", None) is not None:
+        changes["max_budget_minutes"] = opts.max_budget_minutes
+    if getattr(opts, "max_escalations", None) is not None:
+        changes["max_escalations"] = opts.max_escalations
+    if getattr(opts, "agent_budget", None) is not None:
+        changes["agent_budget"] = opts.agent_budget
     if opts.set_check:
         chk_map = {}
         for item_kv in opts.set_check:
@@ -6348,6 +6506,14 @@ def _cmd_config(project, opts, parser):
             % "|".join(c.get("reviewer_choices") or STATIC_REVIEWERS)))
         print("  tier rules: %s · decision style: %s · dev method: %s" % (
             c["tier_rules"], c["decision_style"], c["dev_method"]))
+        me = status.get("model_economy") or {}
+        print("  model economy: %s (preset: %s · speed: %s · budget cap: %s min · max escalations: %s)" % (
+            "on" if me.get("enabled") else "off",
+            me.get("preset", "off"),
+            me.get("speed", "balanced"),
+            me.get("max_budget_minutes") or "unlimited",
+            me.get("max_escalations") or "unlimited",
+        ))
     return 0
 
 
@@ -6551,8 +6717,8 @@ for _name, _handler in (
         ("audit", _cmd_lens), ("view", _cmd_view), ("metrics", _cmd_view),
         ("log", _cmd_log), ("trailers", _cmd_trailers), ("review", _cmd_review),
         ("bite", _cmd_bite), ("plan-check", _cmd_plan_check), ("ext", _cmd_ext),
-        ("ci-check", _cmd_ci_check), ("config", _cmd_config), ("verify", _cmd_verify),
-        ("fix", _cmd_fix), ("mcp", _cmd_mcp)):
+        ("ci-check", _cmd_ci_check), ("config", _cmd_config), ("route", _cmd_route),
+        ("verify", _cmd_verify), ("fix", _cmd_fix), ("mcp", _cmd_mcp)):
     register_command(_name, _handler, core=True)
 del _name, _handler
 register_command("merge-shard", _cmd_merge_shard, core=True).needs_project = False
@@ -6812,6 +6978,22 @@ def build_parser():
     cfg.add_argument("--token-saving", choices=("on", "off"),
                      help="toggle token-saving mode (Lean effort, single-agent review, "
                           "Standard tier rules, compact budget)")
+    cfg.add_argument("--model-economy", dest="model_economy", choices=("on", "off"),
+                     help="toggle Model Economy Mode (task-aware model routing, retry escalation, "
+                          "and per-tier budget enforcement)")
+    cfg.add_argument("--routing-preset", dest="routing_preset",
+                     choices=("off", "economy", "balanced", "quality"),
+                     help="set model routing preset: off, economy, balanced, or quality")
+    cfg.add_argument("--speed", dest="speed_preset", choices=("fast", "balanced", "thorough"),
+                     help="set speed preset: fast, balanced, or thorough")
+    cfg.add_argument("--model-slots", dest="model_slots", metavar="SPEC",
+                     help="set model slots: fast=M1,standard=M2,frontier=M3 (or harness:fast=M1)")
+    cfg.add_argument("--max-budget-minutes", dest="max_budget_minutes", type=int, metavar="N",
+                     help="run-level dispatch wall-clock budget in minutes (0 = unlimited)")
+    cfg.add_argument("--max-escalations", dest="max_escalations", type=int, metavar="N",
+                     help="cap total retry escalations per dispatch run (0 = unlimited)")
+    cfg.add_argument("--agent-budget", dest="agent_budget", metavar="TEXT",
+                     help="update the charter's Agent budget per tier row")
     cfg.add_argument("--set-check", action="append", default=[],
                      help="set a check command: STAGE=COMMAND or STAGE=absent")
     cfg.add_argument("--specs", choices=("on", "off"), help="turn living specs on or off (docs/project/specs/)")
@@ -7028,9 +7210,35 @@ def build_parser():
     dsp.add_argument("--sync-refs", dest="sync_refs", action="store_true",
                      help="coordinate claims and IDs across clones via refs/nuhut/* on origin")
     dsp.add_argument("--label", help="comma-separated runner capability labels to match item requires")
+    dsp.add_argument("--economy", action="store_true",
+                     help="activate Model Economy routing (shorthand for --preset economy)")
+    dsp.add_argument("--preset", choices=("off", "economy", "balanced", "quality"),
+                     help="override model routing preset for this run")
+    dsp.add_argument("--speed", choices=("fast", "balanced", "thorough"),
+                     help="override speed preset for this run (fast, balanced, thorough)")
+    dsp.add_argument("--max-budget-minutes", dest="max_budget_minutes", type=int,
+                     help="stop starting new waves after N minutes (0 = unlimited)")
+    dsp.add_argument("--max-escalations", dest="max_escalations", type=int,
+                     help="cap total retry model escalations in this run (0 = unlimited)")
+    dsp.add_argument("--no-escalate", dest="no_escalate", action="store_true",
+                     help="disable automatic model escalation on repair retries")
     dsp.add_argument("--dry-run", dest="dry_run", action="store_true",
                      help="preview conflict-free waves without claiming or executing")
     dsp.add_argument("--json", action="store_true", help="print dispatch report as JSON")
+    rt_p = sub.add_parser("route", help="preview resolved model, effort, escalation, and timeout for a work item")
+    rt_p.add_argument("item", help="work item ID")
+    rt_p.add_argument("--by", help="target harness (claude, codex, gemini, opencode, kiro)")
+    rt_p.add_argument("--model", help="explicit model override")
+    rt_p.add_argument("--phase", choices=("plan", "build", "repair", "review"),
+                      help="inspect a single phase (default: all four phases)")
+    rt_p.add_argument("--attempt", type=int, default=1, help="attempt number (default: 1)")
+    rt_p.add_argument("--economy", action="store_true", help="preview with economy preset")
+    rt_p.add_argument("--preset", choices=("off", "economy", "balanced", "quality"),
+                      help="override routing preset")
+    rt_p.add_argument("--speed", choices=("fast", "balanced", "thorough"),
+                      help="override speed preset")
+    rt_p.add_argument("--timeout", type=int, default=1800, help="base timeout in seconds")
+    rt_p.add_argument("--json", action="store_true", help="print routing plan as JSON")
     nid_p = sub.add_parser("next-id", help="atomically allocate the next work item or ADR ID")
     nid_p.add_argument("--kind", default="item", choices=("item", "adr"),
                        help="sequence kind: item (default) or adr")
