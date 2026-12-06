@@ -4,6 +4,11 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.2.0 — 2026-12-06
+
+- chore(NUHT-077,NUHT-066): close Done items and record NUHT-077 worklog and ledger
+- feat(NUHT-077): add Model Economy mode, task-aware model routing, retry escalation, budget enforcement, and speed/effort presets
+
 ## 6.1.0 — 2026-11-30
 
 - chore(NUHT-075,NUHT-076): close Done items and record verification ledger

@@ -114,9 +114,9 @@
     "handbook/templates/user-stories.md": "4ac3a79ef4e05c317a44b8dcf4648ed988e10a36c93948546f1e5655b0bb8876",
     "handbook/templates/worklog-entry.md": "33bfc2c55534371968f43b847bf7f1d86834749ff23e45c84500685426252ce6"
   },
-  "kit_version": "6.1.0",
+  "kit_version": "6.2.0",
   "regions": {
-    "AGENTS.md": "abfd1fb8ef04341465e387c67073ae2f600357c103f6619598ac6d2022338d71"
+    "AGENTS.md": "4642dda8b408e970dccd4721a2bf0d5681f0b0d55b0976ab34c213ef0c529487"
   },
   "schema": 1
 }
