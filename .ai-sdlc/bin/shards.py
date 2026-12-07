@@ -208,6 +208,10 @@ def _clean_ids(values):
     return out
 
 
+def _clean_labels(values):
+    return [tok.lower() for tok in _clean_globs(values)]
+
+
 def normalize_item(data, today=None):
     today = today or datetime.date.today().isoformat()
     raw_id = str(data.get("id") or "").strip()
@@ -255,6 +259,7 @@ def normalize_item(data, today=None):
         "status": status,
         "depends": _clean_ids(data.get("depends")),
         "touch": _clean_globs(data.get("touch")),
+        "requires": _clean_labels(data.get("requires")),
         "created": created,
         "updated": updated,
         "completed": completed,
@@ -982,8 +987,23 @@ def ledger_row_key(row):
 
 # ---------------------------------------------------------------- render & migrate
 
+def _has_render_shards(project):
+    for d, ext in ((items_dir(project), ".json"), (worklog_dir(project), ".md")):
+        if os.path.isdir(d) and any(n.endswith(ext) for n in os.listdir(d)):
+            return True
+    return False
+
+
 def render(project, check_only=False):
     """Materialize backlog.md and worklog.md from shards + legacy records (or check drift)."""
+    if not _has_render_shards(project):
+        return {
+            "in_sync": True,
+            "unsharded": True,
+            "check_only": bool(check_only),
+            "drift": [],
+            "files": [],
+        }
     pdir = project_dir(project)
     backlog_path = os.path.join(pdir, "backlog.md")
     worklog_path = os.path.join(pdir, "worklog.md")

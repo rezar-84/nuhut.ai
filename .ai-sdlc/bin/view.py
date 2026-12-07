@@ -1686,6 +1686,13 @@ def serve(rt, project, template, opts):
         allow_reuse_address = True
         daemon_threads = True
 
+        def server_bind(self):
+            import socketserver
+            socketserver.TCPServer.server_bind(self)
+            host, port = self.server_address[:2]
+            self.server_name = host or "127.0.0.1"
+            self.server_port = port
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "nuhut-view"
 
@@ -1797,6 +1804,12 @@ def serve(rt, project, template, opts):
                     return self._send(
                         403,
                         b'{"ok":false,"error":"checks commands cannot be modified over HTTP; run sdlc.py config --set-check in a terminal"}\n',
+                        "application/json; charset=utf-8",
+                    )
+                if "worktree_scripts" in payload and payload["worktree_scripts"] is not None:
+                    return self._send(
+                        403,
+                        b'{"ok":false,"error":"worktree_scripts cannot be modified over HTTP; run sdlc.py config --worktree-scripts in a terminal"}\n',
                         "application/json; charset=utf-8",
                     )
                 with live.lock:

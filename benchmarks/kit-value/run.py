@@ -169,10 +169,17 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
     env = git_env()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     if opts.isolate_config:
-        # A fresh config dir per run: no user CLAUDE.md, memory, plugins or settings can
-        # leak into any arm. Auth then has to come from ANTHROPIC_API_KEY.
-        env["CLAUDE_CONFIG_DIR"] = os.path.join(cell, "claude-config")
-        os.makedirs(env["CLAUDE_CONFIG_DIR"])
+        # Fresh config dirs per run across harnesses: no user CLAUDE.md, CODEX_HOME,
+        # GEMINI.md, memory, plugins, or settings can leak into any arm. Auth must come
+        # from the provider API key env var (ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY).
+        for env_key, subdir in (
+            ("CLAUDE_CONFIG_DIR", "claude-config"),
+            ("CODEX_HOME", "codex-home"),
+            ("GEMINI_CLI_HOME", "gemini-home"),
+            ("XDG_CONFIG_HOME", "xdg-config"),
+        ):
+            env[env_key] = os.path.join(cell, subdir)
+            os.makedirs(env[env_key], exist_ok=True)
     # Wall time includes any machine suspend; monotonic time does not (on Linux it stops
     # while suspended), and it is the clock subprocess's timeout uses. The scorer uses
     # active time.

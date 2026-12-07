@@ -982,7 +982,8 @@ def check_profile(project, out):
     charter = charter_commands(project.charter)
     recorded = profile.get("commands") or {}
     detected = detected_commands(project)
-    differ = [stage for stage in STAGES if stage not in detected
+    differ = [stage for stage in STAGES
+              if not (stage in detected and charter.get(stage, "") == "")
               and recorded.get(stage, "") != ("" if charter.get(stage, "") == "absent"
                                              else charter.get(stage, ""))]
     # A detected command waiting for a blank row is reported once, by check_charter.
@@ -1015,6 +1016,35 @@ def check_profile(project, out):
     if have and want and version_tuple(have) < version_tuple(want):
         out.add("fail", "profile", where + " kit_version",
                 "profile is %s, manifest is %s: an incomplete upgrade" % (have, want))
+
+
+def check_manifest_drift(project, out):
+    """Report kit-managed files that were edited or removed since manifest.json recorded them."""
+    files = (project.manifest or {}).get("files")
+    if not isinstance(files, dict):
+        return
+    root_real = os.path.realpath(project.root)
+    for rel, recorded in sorted(files.items()):
+        if not isinstance(rel, str) or not rel or rel.startswith(("/", "\\")) or ".." in rel.replace("\\", "/").split("/"):
+            continue
+        full = os.path.join(project.root, rel)
+        if not os.path.realpath(full).startswith(root_real + os.sep):
+            continue
+        if not os.path.isfile(full):
+            out.add("warn", "manifest", rel,
+                    "kit file tracked in .ai-sdlc/manifest.json is missing; install.sh --upgrade will restore it",
+                    fix="Run install.sh <this project> --upgrade to restore kit files", who="owner")
+            continue
+        try:
+            with open(full, "rb") as handle:
+                digest = hashlib.sha256(handle.read()).hexdigest()
+        except (IOError, OSError):
+            continue
+        if digest != recorded:
+            out.add("warn", "manifest", rel,
+                    "kit file differs from .ai-sdlc/manifest.json; install.sh --upgrade will overwrite local edits",
+                    fix="Revert the edit or run install.sh <this project> --upgrade (overwrites local edits to kit files)",
+                    who="owner")
 
 
 def version_tuple(value):
@@ -1238,6 +1268,7 @@ def doctor(project, today=None, use_cache=True):
         check_known_mistakes(project, out)
         check_rollback(project, out, today)
         check_profile(project, out)
+        check_manifest_drift(project, out)
         check_sensitive(project, out)
         check_claims(project, out, today)
         check_specs(project, out, today)
@@ -2691,16 +2722,11 @@ CI_FILES = (("GitHub", ".github/workflows"), ("Gitea", ".gitea/workflows"),
             ("Jenkins", "Jenkinsfile"), ("generic script", "ci/nuhut-check.sh"))
 
 
-def ci_enforcement(project):
-    """(providers, files, has_remote): the CI files the kit recognises that run sdlc.py,
-    looked for at the project root and at the repository's top, and whether git has a
-    remote. File existence, a read of each candidate and `git remote`: nothing slower."""
-    remotes = project.git("remote").split()
+def _iter_ci_files(project):
     tops = [project.root]
     top = project.git("rev-parse", "--show-toplevel").strip()
     if top and os.path.realpath(top) != os.path.realpath(project.root):
         tops.append(top)
-    providers, found = [], []
     for provider, rel in CI_FILES:
         for base in tops:
             path = os.path.join(base, rel)
@@ -2709,15 +2735,24 @@ def ci_enforcement(project):
                 paths = [os.path.join(path, n) for n in sorted(os.listdir(path))
                          if n.endswith((".yml", ".yaml"))]
             for candidate in paths:
-                try:
-                    with open(candidate, encoding="utf-8", errors="replace") as handle:
-                        runs = "sdlc.py" in handle.read(262144)
-                except (IOError, OSError):
-                    runs = False
-                if runs:
-                    found.append(os.path.relpath(candidate, base).replace(os.sep, "/"))
-                    if provider not in providers:
-                        providers.append(provider)
+                yield provider, base, candidate
+
+
+def ci_enforcement(project):
+    """(providers, files_running_sdlc, has_remote): whether any CI file the kit recognises
+    runs sdlc.py."""
+    remotes = [r for r in project.git("remote").splitlines() if r.strip()]
+    providers, found = [], []
+    for provider, base, candidate in _iter_ci_files(project):
+        try:
+            with open(candidate, encoding="utf-8", errors="replace") as handle:
+                runs = "sdlc.py" in handle.read(262144)
+        except (IOError, OSError):
+            runs = False
+        if runs:
+            found.append(os.path.relpath(candidate, base).replace(os.sep, "/"))
+            if provider not in providers:
+                providers.append(provider)
     return providers, found, bool(remotes)
 
 
@@ -2733,10 +2768,23 @@ def check_enforcement(project, out):
                 "enforcement: advisory. This repository has no git remote, so no CI runs the "
                 "kit's checks: they are local only and can be skipped", fix=fix, who="owner")
     elif not providers:
-        out.add("warn", "enforcement", "CI",
-                "enforcement: advisory. No CI file the kit recognises runs sdlc.py (GitHub, "
-                "Gitea, Forgejo, GitLab, Bitbucket, Azure, Jenkins, ci/nuhut-check.sh), so the "
-                "checks are local only and can be skipped", fix=fix, who="owner")
+        existing = []
+        for _, base, candidate in _iter_ci_files(project):
+            rel = os.path.relpath(candidate, base).replace(os.sep, "/")
+            if rel not in existing:
+                existing.append(rel)
+        if existing:
+            out.add("warn", "enforcement", ", ".join(existing[:3]),
+                    "enforcement: advisory. Found CI workflow(s) (%s), but none runs sdlc.py, "
+                    "so the checks are local only and can be skipped" % ", ".join(existing[:3]),
+                    fix="Add `python3 .ai-sdlc/bin/sdlc.py ci-check` (and `doctor --strict`) to "
+                        "%s, and make the host require it" % existing[0],
+                    who="owner")
+        else:
+            out.add("warn", "enforcement", "CI",
+                    "enforcement: advisory. No CI file the kit recognises runs sdlc.py (GitHub, "
+                    "Gitea, Forgejo, GitLab, Bitbucket, Azure, Jenkins, ci/nuhut-check.sh), so the "
+                    "checks are local only and can be skipped", fix=fix, who="owner")
     else:
         out.add("info", "enforcement", ", ".join(found[:3]),
                 "enforcement: CI (%s). It binds only if the host requires that job to pass "
@@ -4076,6 +4124,9 @@ def kit_status(project):
                ", ".join(available_agent_clis) or "none")
         )
 
+    routing_mod = runtime_module("routing")
+    model_economy = routing_mod.load_config(project, sys.modules[__name__])
+
     return {
         "kit_version": project.manifest.get("kit_version") or project.profile.get("kit_version") or "unknown",
         "docs_dir": project.docs,
@@ -4083,6 +4134,7 @@ def kit_status(project):
         "profile": doc_profile,
         "has_process_docs": has_process_docs,
         "token_saving": token_saving,
+        "model_economy": model_economy,
         "constraints": {
             "effort_mode": effort_resolved,
             "effort_state": effort_state,
@@ -4401,7 +4453,8 @@ def configure_kit(project, changes):
                 parts.append("port: %d" % conf["port_base"])
             cell_ws = "; ".join(parts).replace("|", "\\|")
         text = _set_charter_row(text, claims_mod.WORKTREE_SCRIPTS_LABEL, cell_ws, section="## Concurrency")
-        applied.append("Worktree scripts=%s" % cell_ws.replace("\\|", "|"))
+        applied.append("Worktree scripts=%s (takes effect once this charter change is on the "
+                       "default branch)" % cell_ws.replace("\\|", "|"))
 
     if changes.get("preferred_reviewer"):
         rev = str(changes["preferred_reviewer"]).strip().lower()
@@ -4431,6 +4484,83 @@ def configure_kit(project, changes):
                                 ", ".join("`%s`" % i for i in have))
         applied.append("Extensions allowed=%s (takes effect once this charter change is on "
                        "the default branch)" % ", ".join(have))
+
+    if any(k in changes and changes[k] is not None for k in (
+            "model_economy", "routing_preset", "speed_preset", "model_slots",
+            "max_budget_minutes", "max_escalations")):
+        routing_mod = runtime_module("routing")
+        me_cfg = routing_mod.load_config(project, sys.modules[__name__])
+        if changes.get("model_economy") is not None:
+            raw_me = changes["model_economy"]
+            on_me = raw_me in (True, "on", "true", "1", 1)
+            me_cfg["enabled"] = on_me
+            if on_me:
+                if me_cfg["preset"] == "off":
+                    me_cfg["preset"] = "economy"
+                me_cfg["enforce_budgets"] = True
+                text = _set_charter_row(text, "Model economy", "`%s`" % me_cfg["preset"])
+                applied.append("model_economy=on (preset=%s, speed=%s, budget enforcement on)" % (
+                    me_cfg["preset"], me_cfg["speed"]))
+            else:
+                me_cfg["preset"] = "off"
+                me_cfg["enforce_budgets"] = False
+                text = _set_charter_row(text, "Model economy", "`off`")
+                applied.append("model_economy=off")
+        if changes.get("routing_preset") is not None:
+            rp = str(changes["routing_preset"]).strip().lower()
+            if rp not in routing_mod.ROUTING_PRESETS:
+                return None, "routing_preset must be one of: %s" % ", ".join(routing_mod.ROUTING_PRESETS)
+            me_cfg["preset"] = rp
+            me_cfg["enabled"] = rp != "off"
+            me_cfg["enforce_budgets"] = rp != "off"
+            text = _set_charter_row(text, "Model economy", "`%s`" % rp)
+            applied.append("routing_preset=%s" % rp)
+        if changes.get("speed_preset") is not None:
+            sp = str(changes["speed_preset"]).strip().lower()
+            if sp not in routing_mod.SPEED_PRESETS:
+                return None, "speed_preset must be one of: %s" % ", ".join(routing_mod.SPEED_PRESETS)
+            me_cfg["speed"] = sp
+            applied.append("speed_preset=%s" % sp)
+        if changes.get("model_slots") is not None:
+            raw_slots = changes["model_slots"]
+            if isinstance(raw_slots, dict):
+                parsed_slots, slot_err = raw_slots, None
+            else:
+                parsed_slots, slot_err = routing_mod.parse_model_slots(raw_slots)
+            if slot_err:
+                return None, slot_err
+            merged_models = dict(me_cfg.get("models") or {})
+            for k, v in parsed_slots.items():
+                if isinstance(v, dict) and isinstance(merged_models.get(k), dict):
+                    sub_m = dict(merged_models[k])
+                    sub_m.update(v)
+                    merged_models[k] = sub_m
+                else:
+                    merged_models[k] = v
+            me_cfg["models"] = merged_models
+            applied.append("model_slots=%s" % json.dumps(parsed_slots, sort_keys=True))
+        if changes.get("max_budget_minutes") is not None:
+            try:
+                mbm = max(0, int(changes["max_budget_minutes"]))
+            except (TypeError, ValueError):
+                return None, "max_budget_minutes must be a non-negative integer"
+            me_cfg["max_budget_minutes"] = mbm
+            applied.append("max_budget_minutes=%d" % mbm)
+        if changes.get("max_escalations") is not None:
+            try:
+                mesc = max(0, int(changes["max_escalations"]))
+            except (TypeError, ValueError):
+                return None, "max_escalations must be a non-negative integer"
+            me_cfg["max_escalations"] = mesc
+            applied.append("max_escalations=%d" % mesc)
+        extra_profile["model_economy"] = me_cfg
+
+    if changes.get("agent_budget") is not None:
+        raw_ab = re.sub(r"[\r\n]+", " ", str(changes["agent_budget"])).strip()
+        if not raw_ab:
+            return None, "agent_budget cannot be empty"
+        text = _set_charter_row(text, "Agent budget per tier", raw_ab)
+        applied.append("Agent budget per tier=%s" % raw_ab)
 
     if changes.get("notify_webhook"):
         name = str(changes["notify_webhook"]).strip()
@@ -5341,6 +5471,14 @@ def _cmd_next_id(project, opts, parser):
 def _cmd_render(project, opts, parser):
     """render: backlog.md and worklog.md from the shards."""
     res = _shards_mod.render(project, check_only=opts.check)
+    if res.get("unsharded"):
+        if opts.json:
+            print(json.dumps(res, indent=2))
+        elif opts.check:
+            print("render: unsharded install (no shards in items/ or worklog/) — nothing to render")
+        else:
+            print("render: unsharded install (no shards in items/ or worklog/) — nothing to render; refusing to write")
+        return 0 if opts.check else 1
     if opts.json:
         print(json.dumps(res, indent=2))
     elif opts.check:
@@ -5401,6 +5539,8 @@ def _cmd_item(project, opts, parser):
                 print("  depends: %s" % ", ".join(it["depends"]))
             if it.get("touch"):
                 print("  touch: %s" % ", ".join(it["touch"]))
+            if it.get("requires"):
+                print("  requires: %s" % ", ".join(it["requires"]))
             if _shards_mod.is_hotfix(it):
                 print("  hotfix: since %s · retroactive review: %s" % (
                     it.get("hotfix_at") or "unknown",
@@ -5448,6 +5588,7 @@ def _cmd_item(project, opts, parser):
             "status": status_val,
             "depends": opts.depends or "",
             "touch": opts.touch or "",
+            "requires": getattr(opts, "requires", None) or "",
             "created": today_iso,
             "updated": today_iso,
             "waiting_on": wait_val,
@@ -5535,6 +5676,8 @@ def _cmd_item(project, opts, parser):
             updated["depends"] = opts.depends
         if opts.touch is not None:
             updated["touch"] = opts.touch
+        if getattr(opts, "requires", None) is not None:
+            updated["requires"] = opts.requires
         if opts.waiting_on is not None:
             updated["waiting_on"] = opts.waiting_on
         if opts.park_reason is not None:
@@ -6016,9 +6159,12 @@ def _cmd_claims(project, opts, parser):
                 c["id"], c.get("agent", "?"), c.get("person") or "unknown person", c.get("branch", ""),
                 c.get("since", "")[:10], c.get("last_commit", "")[:10] or "none"))
         return 0
+    raw_labels = getattr(opts, "label", None)
+    labels = [s.strip().lower() for s in raw_labels.split(",") if s.strip()] if raw_labels is not None else None
     result = claims_mod.parallel(
         project, sys.modules[__name__], view_mod,
         sync_refs=getattr(opts, "sync_refs", False),
+        labels=labels,
     )
     if opts.json:
         print(json.dumps(result, indent=2))
@@ -6029,7 +6175,11 @@ def _cmd_claims(project, opts, parser):
         print("conflict %s × %s: %s" % (c["a"], c["b"], ", ".join(c["files"] + c["single_writer"])))
     if result["plan_first"]:
         print("plan first (no Files that change): %s" % ", ".join(x["id"] for x in result["plan_first"]))
-    if not (result["groups"] or result["plan_first"]):
+    if result.get("unmatched_labels"):
+        print("unmatched labels: %s" % ", ".join(
+            "%s (needs %s)" % (x["id"], ",".join(x["requires"])) for x in result["unmatched_labels"]
+        ))
+    if not (result["groups"] or result["plan_first"] or result.get("unmatched_labels")):
         print("no unclaimed Ready items with finished dependencies")
     return 0
 
@@ -6218,6 +6368,69 @@ def _cmd_ci_check(project, opts, parser):
     return 1 if result["findings"] else 0
 
 
+def _cmd_route(project, opts, parser):
+    """route: preview the resolved model, effort, escalation, and timeout for an item."""
+    routing_mod = runtime_module("routing")
+    shards_mod = runtime_module("shards")
+    item_id = opts.item
+    merged = shards_mod.merged_items(project)
+    meta = merged.get(item_id)
+    if not meta:
+        sys.stderr.write("route: item %s not found\n" % item_id)
+        return 2
+    harness = getattr(opts, "by", None) or ""
+    if harness.startswith("cmd:"):
+        harness = ""
+    preset_override = getattr(opts, "preset", None) or ""
+    if getattr(opts, "economy", False) and not preset_override:
+        preset_override = "economy"
+    speed_override = getattr(opts, "speed", None) or ""
+    phase = getattr(opts, "phase", None) or ""
+    if phase:
+        res = routing_mod.resolve_route(
+            project, sys.modules[__name__], meta, harness=harness, phase=phase,
+            attempt=getattr(opts, "attempt", 1) or 1,
+            explicit_model=getattr(opts, "model", None) or "",
+            preset_override=preset_override, speed_override=speed_override,
+            explicit_timeout=getattr(opts, "timeout", 1800) or 1800,
+        )
+        if opts.json:
+            print(json.dumps(res, indent=2))
+        else:
+            print("%s (%s, attempt %d): slot=%s model=%s effort=%s timeout=%ds" % (
+                res["item"], res["phase"], res["attempt"], res["model_tier"],
+                res["model"] or "default", res["effort"], res["timeout_seconds"]))
+            print("  %s" % res["reason"])
+        return 0
+
+    phases = {}
+    for ph, att in (("plan", 1), ("build", 1), ("repair", 2), ("review", 1)):
+        phases[ph] = routing_mod.resolve_route(
+            project, sys.modules[__name__], meta, harness=harness, phase=ph,
+            attempt=att, explicit_model=getattr(opts, "model", None) or "",
+            preset_override=preset_override, speed_override=speed_override,
+            explicit_timeout=getattr(opts, "timeout", 1800) or 1800,
+        )
+    out = {
+        "item": item_id,
+        "tier": str(meta.get("tier") or "2"),
+        "title": meta.get("title") or "",
+        "config": routing_mod.load_config(project, sys.modules[__name__]),
+        "phases": phases,
+    }
+    if opts.json:
+        print(json.dumps(out, indent=2))
+    else:
+        print("route %s (Tier %s) · preset=%s · speed=%s" % (
+            item_id, out["tier"], phases["build"]["preset"], phases["build"]["speed"]))
+        for ph in ("plan", "build", "repair", "review"):
+            r = phases[ph]
+            esc = " [escalated]" if r.get("escalated") else ""
+            print("  %-6s  slot=%-8s  model=%-18s  effort=%-6s  timeout=%ds%s" % (
+                ph, r["model_tier"], r["model"] or "default", r["effort"], r["timeout_seconds"], esc))
+    return 0
+
+
 def _cmd_config(project, opts, parser):
     """config: inspect or update kit constraints."""
     changes = {}
@@ -6243,6 +6456,20 @@ def _cmd_config(project, opts, parser):
         changes["preferred_reviewer"] = opts.reviewer
     if opts.token_saving:
         changes["token_saving"] = opts.token_saving
+    if getattr(opts, "model_economy", None):
+        changes["model_economy"] = opts.model_economy
+    if getattr(opts, "routing_preset", None):
+        changes["routing_preset"] = opts.routing_preset
+    if getattr(opts, "speed_preset", None):
+        changes["speed_preset"] = opts.speed_preset
+    if getattr(opts, "model_slots", None):
+        changes["model_slots"] = opts.model_slots
+    if getattr(opts, "max_budget_minutes", None) is not None:
+        changes["max_budget_minutes"] = opts.max_budget_minutes
+    if getattr(opts, "max_escalations", None) is not None:
+        changes["max_escalations"] = opts.max_escalations
+    if getattr(opts, "agent_budget", None) is not None:
+        changes["agent_budget"] = opts.agent_budget
     if opts.set_check:
         chk_map = {}
         for item_kv in opts.set_check:
@@ -6280,6 +6507,14 @@ def _cmd_config(project, opts, parser):
             % "|".join(c.get("reviewer_choices") or STATIC_REVIEWERS)))
         print("  tier rules: %s · decision style: %s · dev method: %s" % (
             c["tier_rules"], c["decision_style"], c["dev_method"]))
+        me = status.get("model_economy") or {}
+        print("  model economy: %s (preset: %s · speed: %s · budget cap: %s min · max escalations: %s)" % (
+            "on" if me.get("enabled") else "off",
+            me.get("preset", "off"),
+            me.get("speed", "balanced"),
+            me.get("max_budget_minutes") or "unlimited",
+            me.get("max_escalations") or "unlimited",
+        ))
     return 0
 
 
@@ -6483,8 +6718,8 @@ for _name, _handler in (
         ("audit", _cmd_lens), ("view", _cmd_view), ("metrics", _cmd_view),
         ("log", _cmd_log), ("trailers", _cmd_trailers), ("review", _cmd_review),
         ("bite", _cmd_bite), ("plan-check", _cmd_plan_check), ("ext", _cmd_ext),
-        ("ci-check", _cmd_ci_check), ("config", _cmd_config), ("verify", _cmd_verify),
-        ("fix", _cmd_fix), ("mcp", _cmd_mcp)):
+        ("ci-check", _cmd_ci_check), ("config", _cmd_config), ("route", _cmd_route),
+        ("verify", _cmd_verify), ("fix", _cmd_fix), ("mcp", _cmd_mcp)):
     register_command(_name, _handler, core=True)
 del _name, _handler
 register_command("merge-shard", _cmd_merge_shard, core=True).needs_project = False
@@ -6744,6 +6979,22 @@ def build_parser():
     cfg.add_argument("--token-saving", choices=("on", "off"),
                      help="toggle token-saving mode (Lean effort, single-agent review, "
                           "Standard tier rules, compact budget)")
+    cfg.add_argument("--model-economy", dest="model_economy", choices=("on", "off"),
+                     help="toggle Model Economy Mode (task-aware model routing, retry escalation, "
+                          "and per-tier budget enforcement)")
+    cfg.add_argument("--routing-preset", dest="routing_preset",
+                     choices=("off", "economy", "balanced", "quality"),
+                     help="set model routing preset: off, economy, balanced, or quality")
+    cfg.add_argument("--speed", dest="speed_preset", choices=("fast", "balanced", "thorough"),
+                     help="set speed preset: fast, balanced, or thorough")
+    cfg.add_argument("--model-slots", dest="model_slots", metavar="SPEC",
+                     help="set model slots: fast=M1,standard=M2,frontier=M3 (or harness:fast=M1)")
+    cfg.add_argument("--max-budget-minutes", dest="max_budget_minutes", type=int, metavar="N",
+                     help="run-level dispatch wall-clock budget in minutes (0 = unlimited)")
+    cfg.add_argument("--max-escalations", dest="max_escalations", type=int, metavar="N",
+                     help="cap total retry escalations per dispatch run (0 = unlimited)")
+    cfg.add_argument("--agent-budget", dest="agent_budget", metavar="TEXT",
+                     help="update the charter's Agent budget per tier row")
     cfg.add_argument("--set-check", action="append", default=[],
                      help="set a check command: STAGE=COMMAND or STAGE=absent")
     cfg.add_argument("--specs", choices=("on", "off"), help="turn living specs on or off (docs/project/specs/)")
@@ -6876,6 +7127,7 @@ def build_parser():
                                          "touch the same files")
     pa.add_argument("--sync-refs", dest="sync_refs", action="store_true",
                     help="include remote claims from refs/nuhut/claims/* on origin")
+    pa.add_argument("--label", help="comma-separated runner capability labels to match item requires")
     pa.add_argument("--json", action="store_true")
     it_p = sub.add_parser("item", help="manage sharded work items under <docs>/project/items/<ID>.json")
     it_p.add_argument("action", choices=("add", "set", "show", "list", "triage"))
@@ -6891,6 +7143,7 @@ def build_parser():
     it_p.add_argument("--status", help="status, e.g. Ready, In progress, Parked, Done")
     it_p.add_argument("--depends", help="comma-separated dependency IDs")
     it_p.add_argument("--touch", help="comma-separated file or glob patterns for parallel scheduling")
+    it_p.add_argument("--requires", help="comma-separated runner capability labels required to build/verify")
     it_p.add_argument("--discovered", action="store_true",
                       help="apply charter Discovered defects triage policy (Parked, or Ready with passing bite)")
     it_p.add_argument("--waiting-on", dest="waiting_on", help="who Parked waits on")
@@ -6957,9 +7210,36 @@ def build_parser():
                      help="keep finished branches unmerged instead of merging Done Tier 2/3 items")
     dsp.add_argument("--sync-refs", dest="sync_refs", action="store_true",
                      help="coordinate claims and IDs across clones via refs/nuhut/* on origin")
+    dsp.add_argument("--label", help="comma-separated runner capability labels to match item requires")
+    dsp.add_argument("--economy", action="store_true",
+                     help="activate Model Economy routing (shorthand for --preset economy)")
+    dsp.add_argument("--preset", choices=("off", "economy", "balanced", "quality"),
+                     help="override model routing preset for this run")
+    dsp.add_argument("--speed", choices=("fast", "balanced", "thorough"),
+                     help="override speed preset for this run (fast, balanced, thorough)")
+    dsp.add_argument("--max-budget-minutes", dest="max_budget_minutes", type=int,
+                     help="stop starting new waves after N minutes (0 = unlimited)")
+    dsp.add_argument("--max-escalations", dest="max_escalations", type=int,
+                     help="cap total retry model escalations in this run (0 = unlimited)")
+    dsp.add_argument("--no-escalate", dest="no_escalate", action="store_true",
+                     help="disable automatic model escalation on repair retries")
     dsp.add_argument("--dry-run", dest="dry_run", action="store_true",
                      help="preview conflict-free waves without claiming or executing")
     dsp.add_argument("--json", action="store_true", help="print dispatch report as JSON")
+    rt_p = sub.add_parser("route", help="preview resolved model, effort, escalation, and timeout for a work item")
+    rt_p.add_argument("item", help="work item ID")
+    rt_p.add_argument("--by", help="target harness (claude, codex, gemini, opencode, kiro)")
+    rt_p.add_argument("--model", help="explicit model override")
+    rt_p.add_argument("--phase", choices=("plan", "build", "repair", "review"),
+                      help="inspect a single phase (default: all four phases)")
+    rt_p.add_argument("--attempt", type=int, default=1, help="attempt number (default: 1)")
+    rt_p.add_argument("--economy", action="store_true", help="preview with economy preset")
+    rt_p.add_argument("--preset", choices=("off", "economy", "balanced", "quality"),
+                      help="override routing preset")
+    rt_p.add_argument("--speed", choices=("fast", "balanced", "thorough"),
+                      help="override speed preset")
+    rt_p.add_argument("--timeout", type=int, default=1800, help="base timeout in seconds")
+    rt_p.add_argument("--json", action="store_true", help="print routing plan as JSON")
     nid_p = sub.add_parser("next-id", help="atomically allocate the next work item or ADR ID")
     nid_p.add_argument("--kind", default="item", choices=("item", "adr"),
                        help="sequence kind: item (default) or adr")

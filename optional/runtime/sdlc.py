@@ -4453,7 +4453,8 @@ def configure_kit(project, changes):
                 parts.append("port: %d" % conf["port_base"])
             cell_ws = "; ".join(parts).replace("|", "\\|")
         text = _set_charter_row(text, claims_mod.WORKTREE_SCRIPTS_LABEL, cell_ws, section="## Concurrency")
-        applied.append("Worktree scripts=%s" % cell_ws.replace("\\|", "|"))
+        applied.append("Worktree scripts=%s (takes effect once this charter change is on the "
+                       "default branch)" % cell_ws.replace("\\|", "|"))
 
     if changes.get("preferred_reviewer"):
         rev = str(changes["preferred_reviewer"]).strip().lower()

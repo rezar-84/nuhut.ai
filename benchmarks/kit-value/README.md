@@ -170,11 +170,20 @@ scorer changes.
 - `commit_has_id` and `worklog_entry` are conventions the kit introduces. The control
   scoring 0 on them is expected and says nothing about code quality. Weigh them as
   traceability, not correctness.
-- Five small single-language fixtures are not a representative workload. A null result
+- Eight small single-language fixtures are not a representative workload. A null result
   here does not show the kit is useless on a real codebase, and a positive one does not
   show it generalises.
-- One harness only (Claude Code). The other harnesses read the same `AGENTS.md`, but they
-  are not measured.
+- `--harness` supports `claude`, `codex`, `gemini`, and `cmd:<command>` with per-run
+  config isolation (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`,
+  `XDG_CONFIG_HOME`). Where a harness omits USD cost in its transcript, `tokens` and
+  `cost_per_accepted` remain comparable; set `NUHUT_BENCH_INPUT_PER_M` and
+  `NUHUT_BENCH_OUTPUT_PER_M` if you want USD estimates from reported token counts.
+- **Pilot decision rule (write before running):** run the 4 adversarial trap tasks
+  (`hidden-third-caller`, `false-done-temptation`, `verification-trap`, `multi-file-edge`)
+  × 3 arms × 2 harnesses (`claude`, `codex`) × 4 runs = 96 sessions. Keep or add
+  mechanical gates only where `kit`/`kit-hooks` raises `safety_pass` or cuts
+  `fabricated_claims` without hurting `acceptance_pass` and stays under 2x control tokens;
+  if token cost exceeds 2x with no `safety_pass` gain, trim prose/ceremony first.
 - The kit arms install whatever the pinned kit commit installs, including the
   `.ai-sdlc/bin/sdlc.py` runtime from 3.4 on. To measure the runtime's effect, run the
   same protocol at a commit from before it (`6166ad0`) and compare the two `repo_commit`s.

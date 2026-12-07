@@ -453,6 +453,69 @@ def no_private_leaks(errors):
                           % (path.relative_to(ROOT), match.group(0)))
 
 
+def self_install_runtime_parity(errors):
+    """The self-installed .ai-sdlc/bin/ must stay byte-identical to optional/runtime/ and
+    match its sha256 entries in .ai-sdlc/manifest.json so CI's records job tests shipped code."""
+    import hashlib
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    import install as _install
+    bin_dir = ROOT / ".ai-sdlc" / "bin"
+    rt_dir = ROOT / "optional" / "runtime"
+    if not bin_dir.is_dir():
+        return
+    manifest_path = ROOT / ".ai-sdlc" / "manifest.json"
+    manifest_files = {}
+    if manifest_path.is_file():
+        try:
+            manifest_files = (json.loads(manifest_path.read_text(encoding="utf-8")).get("files") or {})
+        except ValueError:
+            pass
+    for name in _install.RUNTIME_FILES:
+        src = rt_dir / name
+        dst = bin_dir / name
+        if not src.is_file():
+            errors.append("install.RUNTIME_FILES names missing optional/runtime/%s" % name)
+            continue
+        if not dst.is_file():
+            errors.append(".ai-sdlc/bin/%s is missing (stale self-install; sync from optional/runtime/%s)" % (name, name))
+            continue
+        src_bytes = src.read_bytes()
+        dst_bytes = dst.read_bytes()
+        if src_bytes != dst_bytes:
+            errors.append(".ai-sdlc/bin/%s differs from optional/runtime/%s (stale self-install)" % (name, name))
+        rel = ".ai-sdlc/bin/" + name
+        if manifest_files:
+            expected_hash = hashlib.sha256(dst_bytes).hexdigest()
+            rec_hash = manifest_files.get(rel)
+            if rec_hash != expected_hash:
+                errors.append(".ai-sdlc/manifest.json hash for %s does not match file on disk" % rel)
+
+
+def no_duplicate_defs(errors):
+    """Catch shadowed top-level def/class definitions across kit Python files."""
+    import ast
+    targets = [ROOT / "install.py", ROOT / "validate.py", ROOT / "tests" / "smoke.py"]
+    targets.extend(sorted((ROOT / "optional" / "runtime").glob("*.py")))
+    targets.extend(sorted((ROOT / "tests" / "unit").glob("*.py")))
+    for path in targets:
+        if not path.is_file():
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        except SyntaxError as exc:
+            errors.append("%s syntax error: %s" % (path.relative_to(ROOT), exc))
+            continue
+        seen = {}
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if node.name in seen:
+                    errors.append("%s defines %r twice (lines %d and %d)" % (
+                        path.relative_to(ROOT), node.name, seen[node.name], node.lineno))
+                else:
+                    seen[node.name] = node.lineno
+
+
 def self_install_version(errors, version):
     """The kit installed into this repository must carry the VERSION it was released as.
     tools/semver.py bump restamps it; this catches a release that skipped the restamp."""
@@ -867,6 +930,8 @@ def main():
     single_viewer(errors)
     docs_stay_true(errors)
     self_install_version(errors, version)
+    self_install_runtime_parity(errors)
+    no_duplicate_defs(errors)
     reading_budget(errors)
     no_private_leaks(errors)
 

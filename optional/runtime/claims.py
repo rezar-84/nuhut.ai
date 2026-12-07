@@ -25,6 +25,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import time
 
 import shards
@@ -146,8 +147,36 @@ def parse_worktree_scripts(raw):
     return conf
 
 
-def worktree_scripts(project):
-    return parse_worktree_scripts(_charter_cell(getattr(project, "charter", "") or "",
+def _trusted_charter_text(project, rt=None):
+    """Read the charter from the default branch (trusted_text) so a feature branch or
+    uncommitted working-tree edit cannot plant shell commands into Worktree scripts."""
+    if rt is None:
+        rt = sys.modules.get("sdlc")
+        if rt is None:
+            for mod in list(sys.modules.values()):
+                if getattr(mod, "trusted_text", None) and getattr(mod, "Project", None):
+                    rt = mod
+                    break
+    charter_path = getattr(project, "charter_path", None)
+    if rt is not None and hasattr(rt, "trusted_text") and charter_path:
+        try:
+            text, _ = rt.trusted_text(project, charter_path)
+            return text or ""
+        except Exception:
+            pass
+    if hasattr(project, "git") and charter_path:
+        rel = str(charter_path).replace(os.sep, "/")
+        for cand in ("refs/remotes/origin/main", "refs/remotes/origin/master",
+                     "refs/heads/main", "refs/heads/master"):
+            if project.git("rev-parse", "--verify", "--quiet", cand + "^{commit}").strip():
+                out = project.git("show", "%s:./%s" % (cand, rel))
+                if out:
+                    return out
+    return getattr(project, "charter", "") or ""
+
+
+def worktree_scripts(project, rt=None):
+    return parse_worktree_scripts(_charter_cell(_trusted_charter_text(project, rt=rt),
                                                 WORKTREE_SCRIPTS_LABEL))
 
 
