@@ -3337,8 +3337,26 @@ def test_guided_setup():
         e = tempfile.mkdtemp(prefix="sdlc-replay-")
         args = m.group(1).split()[2:]
         code, out = run([e] + args)
+        replayed = json.loads(read(e, ".ai-sdlc/profile.json") or "{}")
         check("the printed command replays the same wiring",
-              code == 0 and os.path.exists(os.path.join(e, ".cursor", "rules", "agents.mdc")), out[-300:])
+              code == 0 and os.path.exists(os.path.join(e, ".cursor", "rules", "agents.mdc"))
+              and replayed.get("effort_mode") == "lean"
+              and replayed.get("profile") == "compact", out[-300:])
+        shutil.rmtree(e, ignore_errors=True)
+    shutil.rmtree(d, ignore_errors=True)
+
+    # Choosing team preset (Normal effort) in the wizard emits a command that replays as Normal.
+    d = fixture("fastapi")
+    code, log = drive([d, "TM"], [("How do you work?", "team")])
+    m = re.search(r"(\./install\.sh \S+ TM -y[^\r\n]*)", log)
+    check("team preset wizard emits --preset team", code == 0 and m and "--preset team" in m.group(1),
+          log[-600:])
+    if m:
+        e = tempfile.mkdtemp(prefix="sdlc-replay-team-")
+        code, out = run([e] + m.group(1).split()[2:])
+        replayed = json.loads(read(e, ".ai-sdlc/profile.json") or "{}")
+        check("replaying the team equivalent command installs Normal effort",
+              code == 0 and replayed.get("effort_mode") == "normal", str(replayed))
         shutil.rmtree(e, ignore_errors=True)
     shutil.rmtree(d, ignore_errors=True)
 

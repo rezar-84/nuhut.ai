@@ -21,11 +21,19 @@ profile drift, executes each stage in order, and writes logs + `summary.md` unde
 `.ai-sdlc/evidence/<timestamp>/`. **Quote `summary.md` directly.** Run commands by hand
 only if `sdlc.py` or `python3` is missing (charter wins on any conflict with `profile.json`).
 
-## 2. Report strictly in the seven evidence words
+## 2. Report strictly in the evidence vocabulary
 
-Use only **Verified** (pass/fail with real counts/output), **Measured** (number with method,
-version, N, spread, date, and baseline), **Not run** (with reason), and **Absent** (no charter
-command). Never write "mostly passing" or loosen/skip a check inside `/sdlc-verify`.
+Use the stage-reporting words from `{{DOCS_DIR}}/CARD.md` ("Evidence"), with no synonyms:
+
+- **Verified**: pass or fail with real counts/output (never write "mostly passing").
+- **Measured**: number with method, subject/version, N, spread, date, and baseline. A number
+  with no baseline is a reading, not a gate — report the missing baseline as a finding.
+- **Not run**: the stage exists but did not run; state why.
+- **Absent**: no charter command for this stage — an absent stage is a QA finding with a
+  reason, not a neutral fact.
+
+**Do not fix anything to make a check pass** in this command, and never disable, skip, or
+loosen a check.
 
 - **Infra plans** showing destroy, replacement, or permission widening go to a named human.
 - **Data-quality failures** stop the pipeline; never publish and warn.

@@ -87,7 +87,8 @@ them lowers a tier's requirements.
 ### Evidence and independent review
 
 - `sdlc.py verify` runs the charter's checks and writes logs plus a committed evidence
-  ledger. A *Verified* claim cites a file the script wrote, not an agent's memory.
+  ledger (`--item ID1,ID2` verifies multiple items on one branch in a single run, enforcing
+  the strictest tier). A *Verified* claim cites a file the script wrote, not an agent's memory.
 - `sdlc.py bite` proves a test catches the defect: it fails without the change and passes
   with it.
 - `sdlc.py review ACME-12 --role security --by codex` gets one role's review from another
@@ -191,6 +192,11 @@ Details per tool: [agent tools](docs/harnesses.md).
 ./install.sh ~/code/shop SHOP -y --preset team --harness claude,codex,cursor --hooks
 ./install.sh --help                             # one page; --help full, --list <what>, --explain <topic>
 ```
+
+New installs default to the `compact` docs profile (operating card, roles, templates, and
+records) and `Lean` effort mode to keep token overhead low; pass `--profile full` for the
+full numbered `process/` handbook or `--preset team` for `Normal` effort. Existing full
+installs stay full on `--upgrade`.
 
 The guided setup first shows what it found (stack, check commands, AI tools) and what it
 would set up. Nothing is written until you confirm the review screen, which can list

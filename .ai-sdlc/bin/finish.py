@@ -254,7 +254,14 @@ def resolve_effort(rt, project, item, cells):
                     return m.group(1).capitalize()
                 break
     effort, state = rt.choice(rt.labelled(project.charter, "Default effort mode") or "", rt.EFFORT)
-    return effort if state == "decided" else "Normal"
+    if state == "decided":
+        return effort
+    prof_effort = (project.profile or {}).get("effort_mode")
+    if prof_effort:
+        matched = next((o for o in rt.EFFORT if o.lower() == str(prof_effort).lower()), None)
+        if matched:
+            return matched
+    return "Lean"
 
 
 def waiver_approvers(rt, project):
@@ -1398,13 +1405,15 @@ def link_evidence(rt, project, apply=False):
     for name, summary in rt.evidence_runs(project):
         if name in seen:
             continue
-        for e in summary.get("stages", []):
-            if "exit_code" in e:
-                rows.append({"time": summary.get("generated", ""), "commit": summary.get("git_head", ""),
-                             "dirty": bool(summary.get("dirty")), "stage": e.get("stage"),
-                             "command": e.get("command", ""), "exit_code": e.get("exit_code"),
-                             "result": e.get("result", ""), "output_sha256": e.get("log_sha256", ""),
-                             "run": name, "item": summary.get("item", "")})
+        item_ids = summary.get("items") or ([summary["item"]] if summary.get("item") else [""])
+        for iid in item_ids:
+            for e in summary.get("stages", []):
+                if "exit_code" in e:
+                    rows.append({"time": summary.get("generated", ""), "commit": summary.get("git_head", ""),
+                                 "dirty": bool(summary.get("dirty")), "stage": e.get("stage"),
+                                 "command": e.get("command", ""), "exit_code": e.get("exit_code"),
+                                 "result": e.get("result", ""), "output_sha256": e.get("log_sha256", ""),
+                                 "run": name, "item": iid})
     if apply and rows:
         rt.ledger_append(project, rows)
     runs = sorted(set(r["run"] for r in rows))

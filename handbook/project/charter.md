@@ -1,7 +1,7 @@
 ---
 status: active
 owner: rezar-84
-last-reviewed: 2026-11-13
+last-reviewed: 2026-12-08
 ---
 
 # Project charter — nuhut.ai

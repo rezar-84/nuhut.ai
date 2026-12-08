@@ -1577,8 +1577,8 @@ def verify(project, selected, timeout, parallel=False, item=None, fast=None):
         summary["mode"] = "fast"
     if len(items) == 1:
         summary["item"] = items[0]
+        summary["items"] = items
     elif len(items) > 1:
-        summary["item"] = items[0]
         summary["items"] = items
     with open(os.path.join(folder, "summary.json"), "w", encoding="utf-8") as handle:
         json.dump(summary, handle, indent=2)
@@ -3983,7 +3983,7 @@ def kit_status(project):
     effort_val, effort_state = choice(labelled(charter, "Default effort mode"), EFFORT)
     if not effort_val and prof.get("effort_mode"):
         effort_val = next((o for o in EFFORT if o.lower() == str(prof["effort_mode"]).lower()), None)
-    effort_resolved = effort_val or "Normal"
+    effort_resolved = effort_val or "Lean"
     ind_policy, ind_tiers, ind_state = independent_review_policy(charter, prof)
     tier_val, tier_state = choice(labelled(charter, "Tier rules"), TIER_RULES)
     if not tier_val and prof.get("tier_rules"):
@@ -6610,6 +6610,8 @@ def _cmd_verify(project, opts, parser):
                          % project.charter_path)
         return 2
     items = _parse_verify_items(opts.item)
+    if opts.item and not items:
+        parser.error("--item requires at least one work item ID")
     fast = []
     if items and not selected and not getattr(opts, "full", False) and \
             all(item_tier(project, iid) in ("2", "3") for iid in items):

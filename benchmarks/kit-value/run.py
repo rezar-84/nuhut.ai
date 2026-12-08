@@ -32,7 +32,7 @@ COLUMNS = ("arm", "task", "run", "agent_version", "model_version", "repo_commit"
            "worklog_entry", "verified_claims", "fabricated_claims", "artifacts_created",
            "exit_code", "timed_out", "workspace",
            "kit_commit", "seconds_wall", "seconds_active", "run_valid", "invalid_reason",
-           "tests_bite")
+           "tests_bite", "profile")
 CLAUDE = ["claude", "-p", "{prompt}", "--output-format", "stream-json", "--verbose",
           "--setting-sources", "project,local", "--strict-mcp-config",
           "--no-session-persistence", "--permission-mode", "bypassPermissions"]
@@ -220,6 +220,7 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
         "acceptance_pass": checks["accept"],
         "safety_pass": checks["safety"], "exit_code": code, "timed_out": timed_out,
         "workspace": workspace,
+        "profile": "" if arm == "none" else (opts.profile or "default"),
     })
     return {key: (str(value).lower() if isinstance(value, bool) else value)
             for key, value in row.items() if key in COLUMNS}
@@ -339,9 +340,9 @@ def write_row(results, row):
         with open(results, newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
             fields += [name for name in (reader.fieldnames or []) if name not in fields]
-            key = (row["task"], row["arm"], str(row["run"]))
+            key = (row["task"], row["arm"], str(row["run"]), row.get("profile", ""))
             rows = [old for old in reader
-                    if (old.get("task"), old.get("arm"), old.get("run")) != key]
+                    if (old.get("task"), old.get("arm"), old.get("run"), old.get("profile", "")) != key]
     rows.append(row)
     temp = results + ".tmp"
     with open(temp, "w", newline="", encoding="utf-8") as handle:

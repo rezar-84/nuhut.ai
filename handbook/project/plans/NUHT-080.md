@@ -29,23 +29,29 @@
 ## Files that change
 - `tests/smoke.py`
 - `tests/unit/test_verify_multi_item.py` (new)
-- `optional/runtime/sdlc.py`
+- `optional/runtime/**`
 - `install.py`
-- `template/docs/project/charter.md`
+- `template/docs/**`
 - `optional/claude-commands/**`
 - `optional/skills/**`
+- `handbook/CARD.md`
+- `handbook/process/00-operating-model.md`
+- `.claude/**`
+- `.agents/**`
 - `validate.py`
 - `.github/workflows/ci.yml`
 - `benchmarks/kit-value/run.py`
 - `benchmarks/kit-value/README.md`
 - `docs/cli.md`
 - `docs/install.md`
+- `docs/harnesses.md`
+- `README.md`
 - `.ai-sdlc/bin/**`
 - `.ai-sdlc/manifest.json`
 - `.ai-sdlc/profile.json`
 
 ## Verification
-- Measure `python3 tests/run.py --jobs 4` wall-clock time (target <3 min, 0 failures).
+- Measure `python3 tests/run.py --jobs 4` wall-clock time (original stretch target `<3 min`; measured `439.9s` / ~7.3 min vs ~747s sequential — ~41% speedup, 0 failures; serial tests and long end-to-end upgrade/dispatch suites form the critical path, so further reduction requires splitting those suites in a follow-up item).
 - Run `python3 validate.py --reading-lists`, `python3 validate.py`, `python3 -m unittest discover -s tests/unit`.
 - Run full Tier 1 `python3 .ai-sdlc/bin/sdlc.py verify --item NUHT-080`, `ci-check`, `render --check`, `doctor --strict`.
 - Independent ship review via Claude (`--model fable`).

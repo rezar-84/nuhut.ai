@@ -480,9 +480,9 @@ every tier writes the full record. Change it later in the charter's Tier rules r
 Flag: --tier-rules standard|strict""",
     "explain.presets": """Presets -- four settings in one choice
 
-  solo       one person moving fast: Lean effort, Guide decisions, Item method,
-             Standard tiers
-  team       several people, normal depth (the default): Normal, Guide, Item,
+  solo       one person moving fast (matches kit defaults): Lean, Guide, Item,
+             Standard
+  team       several people, deeper default checks: Normal, Guide, Item,
              Standard
   regulated  audited or high-stakes work: Normal effort, every material choice
              asked (Ask), Item, Strict tiers
@@ -492,8 +492,8 @@ is a charter row afterwards and can be edited there.
 Flag: --preset solo|team|regulated   Values: install.sh --list presets""",
     "explain.effort": """Effort mode -- how far beyond the minimum the agent goes
 
-  Lean    the least optional work: fastest and cheapest
-  Normal  balanced investigation and review (default)
+  Lean    the least optional work: fastest and cheapest (default)
+  Normal  balanced investigation and review
   Beast   maximum investigation and verification; slowest
 
 It changes breadth above the risk-tier floor, never the floor itself: a Tier 1
@@ -533,12 +533,12 @@ is refused. sdlc.py hooks lists each with its state. All are off by default, sil
 unless they refuse something, and chain onto hooks you already have.""",
     "explain.profile": """Docs profile -- how much an agent reads per change
 
-  Full     every process document; about 22k tokens of reading for a Tier 2 change
-  Compact  the one-page card instead of the numbered process documents; about 8k
+  Compact  the one-page card instead of the numbered process documents; about 8k (default)
+  Full     every numbered process document; about 22k tokens of reading for a Tier 2 change
 
-Both carry the same rules from one source. Choose Compact for a small context
-window or a weaker model; a Tier 1 change then has no longer document to consult.
-Flag: --profile full|compact""",
+Both carry the same rules from one source. Use Compact by default to keep token
+cost low; add --profile full whenever a team wants the full escalation handbook.
+Flag: --profile compact|full""",
     "explain.skills": """Skills -- instructions loaded only when they apply
 
 A skill is a short file an agent reads when its situation arises: sdlc-intake on
@@ -754,11 +754,10 @@ USAGE_FULL = """usage: install.sh <target-project-dir> [PREFIX] [options]
   --profile <name>   compact (default) or full. compact installs the operating card,
                      roles, templates and project records but omits the numbered
                      process/ documents: the same rules from one source, about 8k of
-                     reading for a Tier 2 change instead of 22k. For a small context
-                     window or a weaker model. A Tier 1 change then has no escalation
-                     document to appeal to, so choose it deliberately.
+                     reading for a Tier 2 change instead of 22k. Pass --profile full
+                     to add the full numbered process/ reference handbook.
   --effort-mode <name>
-                     project default: lean, normal (default), or beast. This changes
+                     project default: lean (default), normal, or beast. This changes
                      solution and review depth, never the risk-tier safety floor.
   --specs on|off
                      living specs of what the system does (docs/project/specs/), with a
@@ -2160,11 +2159,11 @@ KEY_MENU = (
     ("e", "k.edit", "k.edit_desc"),
     ("n", "k.blank", "k.blank_desc"),
 )
-PRESET_OPTIONS = tuple((name, name.capitalize(), PRESET_HELP[name], name == "team")
+PRESET_OPTIONS = tuple((name, name.capitalize(), PRESET_HELP[name], name == "solo")
                        for name in ("solo", "team", "regulated"))
 EFFORT_OPTIONS = (
-    ("l", "Lean", "least optional work: fastest and cheapest", False),
-    ("n", "Normal", "balanced investigation and review", True),
+    ("l", "Lean", "least optional work: fastest and cheapest", True),
+    ("n", "Normal", "balanced investigation and review", False),
     ("x", "Beast", "maximum investigation and verification; slowest", False),
 )
 DEV_METHOD_OPTIONS = (
@@ -2190,8 +2189,8 @@ ACQUISITION_OPTIONS = (
     ("a", "Advanced", "browser automation, OCR, session flows -- authorised targets only", False),
 )
 PROFILE_OPTIONS = (
-    ("full", "Full", "every process document (about 22k tokens read per change)", True),
-    ("compact", "Compact", "the one-page card instead (about 8k); small context windows", False),
+    ("compact", "Compact", "the one-page operating card (about 8k tokens read per change)", True),
+    ("full", "Full", "every numbered process document (about 22k tokens read per change)", False),
 )
 ENFORCE_OPTIONS = (
     ("none", "None", "the agent follows the rules by instruction only", True),
@@ -2388,13 +2387,13 @@ def equivalent_command(w):
               "decision_style": selected_decision(w).lower(),
               "dev_method": selected_dev_method(w).lower(),
               "tier_rules": selected_tier_rules(w).lower()}
+    defaults = {"effort_mode": "lean", "decision_style": "guide",
+                "dev_method": "item", "tier_rules": "standard"}
     preset = a.get("preset") or o.preset
     if preset in PRESETS and PRESETS[preset] == chosen:
-        if preset != "team":
+        if chosen != defaults:
             parts += ["--preset", preset]
     else:
-        defaults = {"effort_mode": "normal", "decision_style": "guide",
-                    "dev_method": "item", "tier_rules": "standard"}
         for field, flag in (("effort_mode", "--effort-mode"), ("decision_style", "--decision-style"),
                             ("dev_method", "--dev-method"), ("tier_rules", "--tier-rules")):
             if chosen[field] != defaults[field]:
@@ -2810,7 +2809,7 @@ def build_steps(w):
         Step("staleness", "sec.process", "text", "q.staleness", help="h.staleness",
              default="90 days", label="l.staleness"),
         Step("preset", "sec.process", "choice", "q.preset", help="h.preset", label="l.preset",
-             options=PRESET_OPTIONS, default="team",
+             options=PRESET_OPTIONS, default="solo",
              when=lambda w: w.interactive and not preset_given),
         Step("effort", "sec.process", "choice", "q.effort", help="h.effort",
              options=EFFORT_OPTIONS, default=lambda w: {"lean": "l", "normal": "n", "beast": "x"}[
@@ -5679,7 +5678,9 @@ def defaults_taken(w, inst):
         rows.append(("deploy checklists", "none" + (" (detected: %s)" % found if found else ""),
                      "--deploy %s" % (",".join(w.det.deploy) if found else "<list>")))
     if not o.preset and not (o.effort_given or o.decision_given or o.dev_method_given):
-        rows.append(("working style", "charter defaults (team)", "--preset solo|team|regulated"))
+        rows.append(("working style", "charter defaults (lean, guide)", "--preset solo|team|regulated"))
+    if o.profile == "compact":
+        rows.append(("docs profile", "compact (operating card)", "--profile full"))
     if not (o.hooks or o.git_hooks):
         rows.append(("enforcement", "off", "--hooks (agent and git hooks) or --git-hooks"))
     else:

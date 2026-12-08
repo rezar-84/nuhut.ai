@@ -421,8 +421,7 @@ def reading_budget(errors):
     if abs(actual - stated) > 0.1 * actual:
         errors.append("AGENTS.md says the docs tree is ~%s tokens; it measures ~%d. "
                       "Update the figure." % (m.group(1), round(actual, -2)))
-    skill_paths = (sorted((ROOT / "optional" / "claude-commands").glob("*.md"))
-                   + sorted((ROOT / "optional" / "skills").glob("*/SKILL.md")))
+    skill_paths = _skill_and_command_files()
     skill_total = 0
     for sp in skill_paths:
         n = len(sp.read_text(encoding="utf-8").split())
@@ -435,14 +434,18 @@ def reading_budget(errors):
             skill_total, SKILLS_TOTAL_BUDGET))
 
 
+def _skill_and_command_files():
+    return (sorted((ROOT / "optional" / "claude-commands").glob("*.md"))
+            + sorted((ROOT / "optional" / "skills").glob("*/SKILL.md")))
+
+
 def print_reading_lists():
     for tier, items in sorted(reading_lists().items(), reverse=True):
         print("Tier %s: %d words (budget %d)" % (tier, sum(n for _, n in items),
                                                  TIER_BUDGETS[tier]))
         for label, n in items:
             print("  %6d  %s" % (n, label))
-    skill_paths = (sorted((ROOT / "optional" / "claude-commands").glob("*.md"))
-                   + sorted((ROOT / "optional" / "skills").glob("*/SKILL.md")))
+    skill_paths = _skill_and_command_files()
     skill_counts = [(str(sp.relative_to(ROOT)), len(sp.read_text(encoding="utf-8").split()))
                     for sp in skill_paths]
     print("Skills & commands: %d words across %d files (budget %d; max %d/file)" % (
