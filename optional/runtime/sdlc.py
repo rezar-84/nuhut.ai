@@ -3832,6 +3832,7 @@ def ci_check(project, base=None, head=None, charter_ref=None):
                  "to a Tier 1 item")
 
     rules = tier_rules(project)
+    net_changed = set(p.strip() for p in project.git("diff", "--name-only", merge_base, head_sha).splitlines() if p.strip())
     for item in items:
         tier = tiers.get(item) or item_tier(project, item)
         if not tier:
@@ -3858,7 +3859,7 @@ def ci_check(project, base=None, head=None, charter_ref=None):
                  % (item, project.docs),
                  "/sdlc-review %s, or %s review %s --role <role> --by <tool>" % (item, SDLC, item))
         pc_res, _ = plan_check(project, item, base=merge_base,
-                               changed=sorted(item_paths.get(item) or ()))
+                               changed=sorted((item_paths.get(item) or set()) & net_changed))
         if pc_res and pc_res.get("changed"):
             if pc_res.get("broad"):
                 find("plan", item, "", "%s plan %s has overly broad path(s): %s"
@@ -4284,7 +4285,7 @@ def _set_check_row(text, stage, command):
     """Update a `| `checks.<stage>` | ... |` row in charter.md."""
     lines = text.splitlines()
     target = "`checks.%s`" % stage
-    clean_cmd = re.sub(r"[\r\n]+", " ", str(command or "").strip()).replace("`", "")
+    clean_cmd = _CHARTER_LINE_BREAKS.sub(" ", str(command or "").strip()).replace("`", "")
     val_str = "absent" if clean_cmd.lower() == "absent" else (
         "`%s`" % clean_cmd.replace("|", "\\|") if clean_cmd else ""
     )

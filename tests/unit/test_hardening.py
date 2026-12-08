@@ -245,17 +245,23 @@ class HardeningTest(unittest.TestCase):
         subprocess.run(["git", "checkout", "-qb", "feat/HRD-5-clean"], cwd=self.repo, check=True, env=self.env)
         with open(os.path.join(self.repo, "app.py"), "w", encoding="utf-8") as fh:
             fh.write("x = 5\n")
-        self._commit("feat(HRD-5): planned edit\n\nWork-Item: HRD-5\nAgent: a\nModel: m")
+        with open(os.path.join(self.repo, "reverted_stray.py"), "w", encoding="utf-8") as fh:
+            fh.write("oops = True\n")
+        self._commit("feat(HRD-5): planned edit plus stray\n\nWork-Item: HRD-5\nAgent: a\nModel: m")
+        os.remove(os.path.join(self.repo, "reverted_stray.py"))
+        self._commit("fix(HRD-5): revert out-of-scope stray\n\nWork-Item: HRD-5\nAgent: a\nModel: m")
         with open(os.path.join(self.repo, "other_item.py"), "w", encoding="utf-8") as fh:
             fh.write("y = 6\n")
         self._commit("feat(HRD-6): sibling item edit\n\nWork-Item: HRD-6\nAgent: a\nModel: m")
 
-        # Advance main with an unrelated file AND dirty working tree on feature branch
+        # Advance main with an unrelated file AND dirty working tree on main
         pr_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, universal_newlines=True).strip()
         subprocess.run(["git", "checkout", "-q", "main"], cwd=self.repo, check=True, env=self.env)
         with open(os.path.join(self.repo, "on_main.py"), "w", encoding="utf-8") as fh:
             fh.write("z = 9\n")
         self._commit("chore(HRD-6): advance main\n\nWork-Item: HRD-6\nAgent: human")
+        with open(os.path.join(self.repo, "untracked_dirty.py"), "w", encoding="utf-8") as fh:
+            fh.write("dirty = True\n")
 
         proj = sdlc.Project(self.repo)
         ci_res, ci_err = sdlc.ci_check(proj, base="main", head=pr_sha, charter_ref="main")

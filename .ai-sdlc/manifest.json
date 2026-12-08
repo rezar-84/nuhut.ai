@@ -27,7 +27,7 @@
     ".ai-sdlc/bin/registry.py": "8a399685c6b1400898fca72bd595fd9730753b99959460be8666ccc420d5475e",
     ".ai-sdlc/bin/releases.py": "8d199bcb0ce9c77670a57e11b84afee2b8490ad4e5fb1bc74c344c71de41458d",
     ".ai-sdlc/bin/routing.py": "2738629737185e19c5fa9175f364f1477f114dd7689368b3980be4377542d2b9",
-    ".ai-sdlc/bin/sdlc.py": "56bda4ef8bb484b9994a438eabdd17a30a3ddf04d1847799da70ca7acadbaaf8",
+    ".ai-sdlc/bin/sdlc.py": "e117d28f465bdd64a1c1ae4c74db4a826f97bc3d62f9d436190614d3f65fcc9f",
     ".ai-sdlc/bin/shards.py": "343d19e2f1492dc2b27ba010c5597d204dc5177c6c259dbc738ec53f220cd4de",
     ".ai-sdlc/bin/skillgen.py": "557e3f1621872ceb332a2d6b3c2b008003f908a34c26aa5f92521026255536a4",
     ".ai-sdlc/bin/slop.py": "a159f431f5b55b60b36eb466972059b3bf8fae89f95058161219135182921bb8",
