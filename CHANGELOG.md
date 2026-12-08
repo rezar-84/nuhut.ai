@@ -4,6 +4,16 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.4.0 — 2026-12-08
+
+- chore(NUHT-080): mark NUHT-080 Done and ADR 0005 approved by rezar-84
+- chore(NUHT-080): record verify ledger, independent ship approval, worklog, and park for Tier 1 merge
+- fix(NUHT-080): unify default_effort_mode across routing/dispatch/finish and fix round-2 findings
+- test(smoke): align arrow-key and finish smoke tests with Lean default
+- fix(NUHT-080): address all ship-review S2/S3 findings
+- fix(install): include compact CARD note in managed_source_texts
+- feat(NUHT-080): parallelize smoke CI/verify, add multi-item verify --item, default to compact+Lean, trim bloated skills with budget guard, and add benchmark --profile
+
 ## 6.3.0 — 2026-12-08
 
 - chore(NUHT-078,NUHT-079): commit Tier 1 verification ledgers, independent Claude Fable ship reviews, and close NUHT-078
