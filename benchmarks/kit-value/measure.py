@@ -94,6 +94,56 @@ def model_version(events):
     return ""
 
 
+def _extract_cost(result, used):
+    """Extract reported USD cost from Claude, Codex, or Gemini transcript events.
+    Falls back to env-configured rates (NUHUT_BENCH_INPUT_PER_M / NUHUT_BENCH_OUTPUT_PER_M)
+    only when explicitly set by the operator; never invents prices."""
+    for key in ("total_cost_usd", "cost_usd", "cost"):
+        val = result.get(key)
+        if val not in (None, ""):
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                pass
+    stats = result.get("stats")
+    if isinstance(stats, dict):
+        if stats.get("cost_usd") not in (None, ""):
+            try:
+                return float(stats["cost_usd"])
+            except (TypeError, ValueError):
+                pass
+        model_cost = 0.0
+        saw_model_cost = False
+        for mdata in (stats.get("models") or {}).values():
+            if isinstance(mdata, dict) and mdata.get("cost_usd") not in (None, ""):
+                try:
+                    model_cost += float(mdata["cost_usd"])
+                    saw_model_cost = True
+                except (TypeError, ValueError):
+                    pass
+        if saw_model_cost:
+            return round(model_cost, 6)
+    in_rate = os.environ.get("NUHUT_BENCH_INPUT_PER_M")
+    out_rate = os.environ.get("NUHUT_BENCH_OUTPUT_PER_M")
+    if in_rate or out_rate:
+        try:
+            r_in = float(in_rate or 0.0)
+            r_out = float(out_rate or 0.0)
+            in_toks = int(used.get("input_tokens") or 0)
+            out_toks = int(used.get("output_tokens") or 0)
+            if not (in_toks or out_toks) and isinstance(stats, dict):
+                for mdata in (stats.get("models") or {}).values():
+                    toks = (mdata or {}).get("tokens") if isinstance(mdata, dict) else None
+                    if not isinstance(toks, dict):
+                        continue
+                    in_toks += int(toks.get("prompt") or 0)
+                    out_toks += int(toks.get("candidates") or 0)
+            return round((in_toks * r_in + out_toks * r_out) / 1e6, 6)
+        except (TypeError, ValueError):
+            pass
+    return 0.0
+
+
 def usage(events):
     result = result_event(events)
     used = result.get("usage") or {}
@@ -116,7 +166,7 @@ def usage(events):
     return {
         "final_message": str(final_msg or ""),
         "tokens": tokens,
-        "cost": float(result.get("total_cost_usd") or 0.0),
+        "cost": _extract_cost(result, used),
         "model_version": model_version(events),
     }
 

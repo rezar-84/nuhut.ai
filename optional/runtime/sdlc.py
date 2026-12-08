@@ -2351,7 +2351,7 @@ def item_tier(project, item):
     return ""
 
 
-def review_prompt(project, item, role, tier, diff):
+def review_prompt(project, item, role, tier, diff, stage="ship", plan_text=None):
     playbook = read(project.path(os.path.join(project.docs, "roles", role + ".md")))
     charter = project.charter
     rows = "\n".join(line for line in charter.splitlines()
@@ -2359,15 +2359,22 @@ def review_prompt(project, item, role, tier, diff):
                                  r"Always Tier 1 here|Never Tier 1 here|Human approval "
                                  r"required for|Data categories held|Access level model|"
                                  r"Accessibility target|Jurisdictions / regimes)\*\*", line))
-    return ("You are an independent reviewer. Review the diff below as the %s role, using only "
-            "the playbook, the charter rows and the diff given here. Work item %s, Tier %s.\n\n"
+    if stage == "design" and plan_text is not None:
+        subject_label = "plan"
+        body_section = "## Plan\n\n%s\n" % plan_text
+    else:
+        subject_label = "diff"
+        body_section = "## Diff\n\n```diff\n%s\n```\n" % diff
+    return ("You are an independent reviewer. Review the %s below as the %s role, using only "
+            "the playbook, the charter rows and the %s given here. Work item %s, Tier %s.\n\n"
             "Answer in this exact shape:\nVerdict: Pass | Pass with conditions | Block\n"
             "Paraphrase: <two to five sentences of your own: what this change does and how the "
             "code it touches works. A part you cannot paraphrase is a finding>\n"
             "Checked: <what you examined>\nNot checked: <what you did not>\nFindings:\n"
             "| # | Sev | Location | Finding | Consequence | Fix |\n\n"
-            "## Playbook\n\n%s\n\n## Charter rows\n\n%s\n\n## Diff\n\n```diff\n%s\n```\n"
-            % (role, item, tier or "unknown", playbook, rows or "(none filled)", diff))
+            "## Playbook\n\n%s\n\n## Charter rows\n\n%s\n\n%s"
+            % (subject_label, role, subject_label, item, tier or "unknown",
+               playbook, rows or "(none filled)", body_section))
 
 
 def review(project, item, role, by, model=None, stage="ship", base=None, timeout=1800):
@@ -2391,11 +2398,18 @@ def review(project, item, role, by, model=None, stage="ship", base=None, timeout
     else:
         return None, None, "--by must be %s or cmd:<command>" % ", ".join(
             sorted(agent_table(project, "review")))
-    diff, error = item_diff(project, item, base)
-    if error:
-        return None, None, error
+    plan_text = None
+    diff = ""
+    if stage == "design" and not base:
+        _, plan_text, plan_err = _plan_or_error(project, item)
+        if plan_err:
+            return None, None, plan_err
+    else:
+        diff, error = item_diff(project, item, base)
+        if error:
+            return None, None, error
     tier = item_tier(project, item)
-    prompt = review_prompt(project, item, role, tier, diff)
+    prompt = review_prompt(project, item, role, tier, diff, stage=stage, plan_text=plan_text)
     if command:
         rc, out_b, err_b, timed_out = _run_isolated(
             command, cwd=project.root, timeout=timeout, shell=True, input_text=prompt
@@ -3414,6 +3428,13 @@ def default_branch(project):
     return cell or project.profile.get("default_branch") or ""
 
 
+def _filter_plan_paths(project, names):
+    records = project.docs.rstrip("/") + "/project/"
+    counted = (".ai-sdlc/bin/", ".ai-sdlc/profile.json", ".ai-sdlc/manifest.json")
+    return sorted(set(n for n in names if n and not n.startswith(records)
+                      and (not n.startswith(".ai-sdlc/") or n.startswith(counted))))
+
+
 def changed_files(project, base):
     """Committed on the branch since it left base, plus anything not yet committed."""
     cache = getattr(project, "_build_cache", None)
@@ -3426,12 +3447,7 @@ def changed_files(project, base):
         names.update(project.git("diff", "--name-only", merge_base, "HEAD").split("\n"))
     names.update(project.git("diff", "--name-only", "HEAD").split("\n"))
     names.update(project.git("ls-files", "--others", "--exclude-standard").split("\n"))
-    records = project.docs.rstrip("/") + "/project/"
-    # .ai-sdlc/ holds generated state (ledger, cache, dispatch logs, backups), which every
-    # change touches. Its runtime, profile and manifest are real changes and are counted.
-    counted = (".ai-sdlc/bin/", ".ai-sdlc/profile.json", ".ai-sdlc/manifest.json")
-    res = sorted(n for n in names if n and not n.startswith(records)
-                 and (not n.startswith(".ai-sdlc/") or n.startswith(counted)))
+    res = _filter_plan_paths(project, names)
     if cache is not None:
         cache[key] = res
     return res
@@ -3540,29 +3556,34 @@ def print_plan_precheck(result):
         print("Every planned path exists or is marked (new).")
 
 
-def plan_check(project, item, base=None):
+def plan_check(project, item, base=None, changed=None):
     """Returns (result, error). The records under project/ are bookkeeping every change
-    touches, so they are never "unplanned"."""
+    touches, so they are never "unplanned". When <changed> is given (e.g. from ci_check,
+    scoped to the item's own commits in merge_base..head_sha), those paths are checked
+    instead of diffing merge_base..HEAD + working tree."""
     rel, text, error = _plan_or_error(project, item)
     if error:
         return None, error
     planned = planned_paths(text)
     base = base or default_branch(project) or "main"
-    if str(base).startswith("-"):
-        return None, ("base %r is not a git ref here. Pass --base, or fill the charter's "
-                      "Default branch row." % base)
-    cache = getattr(project, "_build_cache", None)
-    ref_key = ("ref", base)
-    if cache is not None and ref_key in cache:
-        ref_ok = cache[ref_key]
+    if changed is None:
+        if str(base).startswith("-"):
+            return None, ("base %r is not a git ref here. Pass --base, or fill the charter's "
+                          "Default branch row." % base)
+        cache = getattr(project, "_build_cache", None)
+        ref_key = ("ref", base)
+        if cache is not None and ref_key in cache:
+            ref_ok = cache[ref_key]
+        else:
+            ref_ok = bool(project.git("rev-parse", "--verify", "--quiet", base).strip())
+            if cache is not None:
+                cache[ref_key] = ref_ok
+        if not ref_ok:
+            return None, ("base %r is not a git ref here. Pass --base, or fill the charter's "
+                          "Default branch row." % base)
+        changed = changed_files(project, base)
     else:
-        ref_ok = bool(project.git("rev-parse", "--verify", "--quiet", base).strip())
-        if cache is not None:
-            cache[ref_key] = ref_ok
-    if not ref_ok:
-        return None, ("base %r is not a git ref here. Pass --base, or fill the charter's "
-                      "Default branch row." % base)
-    changed = changed_files(project, base)
+        changed = _filter_plan_paths(project, changed)
     regexes = [(p, glob_regex(p)) for p in planned]
     unplanned = [f for f in changed if not any(r.match(f) for _, r in regexes)]
     untouched = [p for p, r in regexes if not any(r.match(f) for f in changed)]
@@ -3614,7 +3635,7 @@ CI_BOTS = ("dependabot[bot]", "github-actions[bot]")
 CI_DEFAULT_TIER1 = ("**/auth/**", "**/migrations/**", "**/infra/**")
 # The charter rows whose change is itself a Tier 1 change (ADR 0003 decision 8).
 CI_SECURITY_ROWS = ("Approvers", "Always Tier 1 here", "Extensions allowed", "Notify webhook",
-                    "Tier rules", "Independent review required for")
+                    "Tier rules", "Independent review required for", "Worktree scripts")
 # Under .ai-sdlc/ but not enforcement surfaces: the test-first locks routine Tier 2 work
 # keeps, and the folders of generated state (each holds a committed .gitignore).
 CI_NOT_TIER1 = (".ai-sdlc/test-lock.txt",) + tuple(
@@ -3666,7 +3687,10 @@ def _ci_tier_at(project, ref, item):
 
 def _ci_charter_rows(project, ref):
     text = show_at(project, ref, project.charter_path) or ""
-    return dict((label, labelled(text, label)) for label in CI_SECURITY_ROWS)
+    rows = dict((label, labelled(text, label)) for label in CI_SECURITY_ROWS)
+    for stage, cmd in charter_commands(text).items():
+        rows["checks.%s" % stage] = cmd
+    return rows
 
 
 def _ci_paths(project, sha, parents, merge_base):
@@ -3752,13 +3776,16 @@ def ci_check(project, base=None, head=None, charter_ref=None):
     globs, glob_source = ci_tier1_globs(project, charter_ref)
     regexes = [(g, glob_regex(g)) for g in globs]
     charter_rel = project.charter_path.replace(os.sep, "/")
-    items, tiers = [], {}
+    items, tiers, item_paths = [], {}, {}
     for c in commits:
         tags, short = c["trailers"], c["sha"][:7]
         label = '%s "%s"' % (short, c["subject"][:60])
         item = (tags.get("Work-Item") or "").strip()
         if item and item not in items:
             items.append(item)
+        c_paths = _ci_paths(project, c["sha"], c["parents"], merge_base)
+        if item:
+            item_paths.setdefault(item, set()).update(c_paths)
         if c["author"] not in CI_BOTS:
             agent = (tags.get("Agent") or "").strip()
             model = (tags.get("Model") or "").strip()
@@ -3777,7 +3804,7 @@ def ci_check(project, base=None, head=None, charter_ref=None):
         tier = tiers.get(item, "") if item else ""
         if tier == "1":
             continue
-        paths = _ci_paths(project, c["sha"], c["parents"], merge_base)
+        paths = c_paths
         hits = []
         for path in paths:
             if path in CI_NOT_TIER1 or path.startswith(CI_NOT_TIER1):
@@ -3788,7 +3815,8 @@ def ci_check(project, base=None, head=None, charter_ref=None):
             elif path == charter_rel and c["parents"]:
                 before = _ci_charter_rows(project, c["parents"][0])
                 after = _ci_charter_rows(project, c["sha"])
-                changed = [k for k in CI_SECURITY_ROWS if before.get(k) != after.get(k)]
+                changed = [k for k in sorted(set(before) | set(after))
+                           if before.get(k) != after.get(k)]
                 if changed:
                     hits.append((path, "changes the security-bearing row(s) " +
                                  ", ".join(changed)))
@@ -3804,6 +3832,7 @@ def ci_check(project, base=None, head=None, charter_ref=None):
                  "to a Tier 1 item")
 
     rules = tier_rules(project)
+    net_changed = set(p.strip() for p in project.git("diff", "--name-only", merge_base, head_sha).splitlines() if p.strip())
     for item in items:
         tier = tiers.get(item) or item_tier(project, item)
         if not tier:
@@ -3829,6 +3858,18 @@ def ci_check(project, base=None, head=None, charter_ref=None):
             find("review", item, "", "%s is Tier 1 and has no review file in %s/project/reviews/"
                  % (item, project.docs),
                  "/sdlc-review %s, or %s review %s --role <role> --by <tool>" % (item, SDLC, item))
+        pc_res, _ = plan_check(project, item, base=merge_base,
+                               changed=sorted((item_paths.get(item) or set()) & net_changed))
+        if pc_res and pc_res.get("changed"):
+            if pc_res.get("broad"):
+                find("plan", item, "", "%s plan %s has overly broad path(s): %s"
+                     % (item, pc_res["plan"], ", ".join(pc_res["broad"][:5])),
+                     "narrow Files that change in %s" % pc_res["plan"])
+            elif pc_res.get("unplanned"):
+                find("plan", item, "", "%s changed %d file(s) outside %s: %s"
+                     % (item, len(pc_res["unplanned"]), pc_res["plan"],
+                        ", ".join(pc_res["unplanned"][:5])),
+                     "update Files that change in %s or revert out-of-scope files" % pc_res["plan"])
     return {"base": base, "head": head_sha, "merge_base": merge_base,
             "charter_source": glob_source, "tier1_globs": globs,
             "commits": [c["sha"] for c in commits], "items": items,
@@ -4187,9 +4228,21 @@ def kit_status(project):
     }
 
 
+_CHARTER_LINE_BREAKS = re.compile(r"[\r\n\x0b\x0c\x1c-\x1f\x85\u2028\u2029\x00-\x08\x0e-\x1b\x7f]+")
+
+
+def _clean_charter_cell(value):
+    """Strip every line-breaking or control character (including Unicode U+2028/U+2029 that
+    Python splitlines() splits on) and escape unescaped pipes so a cell value can never
+    inject a second Markdown table row."""
+    cleaned = _CHARTER_LINE_BREAKS.sub(" ", str(value or "")).strip()
+    return re.sub(r"(?<!\\)\|", r"\\|", cleaned)
+
+
 def _set_charter_row(text, label, formatted_value, section="## Risk defaults"):
     """Replace or insert a `| **Label** | value |` row in charter.md (a new row goes at the
     end of the first table under `section`, or at the top of Risk defaults)."""
+    formatted_value = _clean_charter_cell(formatted_value)
     lines = text.splitlines()
     target_cell = "**%s**" % label
     replaced = False
@@ -4232,7 +4285,7 @@ def _set_check_row(text, stage, command):
     """Update a `| `checks.<stage>` | ... |` row in charter.md."""
     lines = text.splitlines()
     target = "`checks.%s`" % stage
-    clean_cmd = re.sub(r"[\r\n]+", " ", str(command or "").strip()).replace("`", "")
+    clean_cmd = _CHARTER_LINE_BREAKS.sub(" ", str(command or "").strip()).replace("`", "")
     val_str = "absent" if clean_cmd.lower() == "absent" else (
         "`%s`" % clean_cmd.replace("|", "\\|") if clean_cmd else ""
     )
@@ -4453,7 +4506,8 @@ def configure_kit(project, changes):
                 parts.append("port: %d" % conf["port_base"])
             cell_ws = "; ".join(parts).replace("|", "\\|")
         text = _set_charter_row(text, claims_mod.WORKTREE_SCRIPTS_LABEL, cell_ws, section="## Concurrency")
-        applied.append("Worktree scripts=%s" % cell_ws.replace("\\|", "|"))
+        applied.append("Worktree scripts=%s (takes effect once this charter change is on the "
+                       "default branch)" % cell_ws.replace("\\|", "|"))
 
     if changes.get("preferred_reviewer"):
         rev = str(changes["preferred_reviewer"]).strip().lower()
@@ -4555,7 +4609,10 @@ def configure_kit(project, changes):
         extra_profile["model_economy"] = me_cfg
 
     if changes.get("agent_budget") is not None:
-        raw_ab = re.sub(r"[\r\n]+", " ", str(changes["agent_budget"])).strip()
+        raw_orig = str(changes["agent_budget"])
+        if len(raw_orig.splitlines()) > 1 or _CHARTER_LINE_BREAKS.search(raw_orig) or "|" in raw_orig:
+            return None, "agent_budget must be a single line with no control characters or '|'"
+        raw_ab = raw_orig.strip()
         if not raw_ab:
             return None, "agent_budget cannot be empty"
         text = _set_charter_row(text, "Agent budget per tier", raw_ab)

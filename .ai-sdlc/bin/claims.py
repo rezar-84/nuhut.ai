@@ -25,6 +25,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import time
 
 import shards
@@ -146,8 +147,43 @@ def parse_worktree_scripts(raw):
     return conf
 
 
-def worktree_scripts(project):
-    return parse_worktree_scripts(_charter_cell(getattr(project, "charter", "") or "",
+def _trusted_charter_text(project, rt=None):
+    """Read the charter strictly from the default branch (trusted_text) so a feature branch
+    or working-tree edit cannot plant shell commands into Worktree scripts. In a git repo
+    with commits, refuses to execute scripts when only a working-tree charter is available."""
+    if rt is None:
+        rt = sys.modules.get("sdlc")
+        if rt is None:
+            for mod in list(sys.modules.values()):
+                if getattr(mod, "trusted_text", None) and getattr(mod, "Project", None):
+                    rt = mod
+                    break
+    charter_path = getattr(project, "charter_path", None)
+    has_commits = bool(
+        hasattr(project, "git") and project.git("rev-parse", "--verify", "--quiet", "HEAD").strip()
+    )
+    if rt is not None and hasattr(rt, "trusted_text") and charter_path:
+        try:
+            text, source = rt.trusted_text(project, charter_path)
+        except (IOError, OSError, ValueError, RuntimeError):
+            return ""
+        if source != "working-tree":
+            return text or ""
+    if hasattr(project, "git") and charter_path:
+        rel = str(charter_path).replace(os.sep, "/")
+        for cand in ("refs/remotes/origin/main", "refs/remotes/origin/master",
+                     "refs/heads/main", "refs/heads/master"):
+            if project.git("rev-parse", "--verify", "--quiet", cand + "^{commit}").strip():
+                out = project.git("show", "%s:./%s" % (cand, rel))
+                if out:
+                    return out
+        if has_commits:
+            return ""
+    return getattr(project, "charter", "") or ""
+
+
+def worktree_scripts(project, rt=None):
+    return parse_worktree_scripts(_charter_cell(_trusted_charter_text(project, rt=rt),
                                                 WORKTREE_SCRIPTS_LABEL))
 
 
@@ -536,6 +572,7 @@ def items(project, view_mod):
             "section": section,
             "depends": [d for d in ID_RE.findall(row.get("Depends on", "")) if d != item_id],
             "touch": touch,
+            "requires": list(sh.get("requires") or ()) if sh else [],
         }
     return out
 
@@ -947,17 +984,30 @@ def _expand_touch_globs(touch_list, rt):
     return out
 
 
-def parallel(project, rt, view_mod, sync_refs=False, remote="origin"):
+def parallel(project, rt, view_mod, sync_refs=False, remote="origin", labels=None):
     backlog = items(project, view_mod)
     held = set(c["id"] for c in list_claims(project, sync_refs=sync_refs, remote=remote))
     custom_sw = _charter_single_writers(project, rt)
-    candidates, no_plan, built = [], [], []
+    runner_labels = None
+    if labels is not None:
+        runner_labels = set(s.strip().lower() for s in labels if s and s.strip())
+    candidates, no_plan, built, unmatched_labels = [], [], [], []
     commits = rt.commit_index(project)
     for item, it in backlog.items():
         if it["column"] != "Next" or item in held:
             continue
         if any(d in backlog and backlog[d]["column"] != "Done" for d in it["depends"]):
             continue
+        if runner_labels is not None:
+            req = set(r.lower() for r in (it.get("requires") or ()))
+            if req and not req.issubset(runner_labels):
+                unmatched_labels.append({
+                    "id": item,
+                    "title": it["title"],
+                    "tier": it.get("tier") or "2",
+                    "requires": list(it.get("requires") or ()),
+                })
+                continue
         # A Ready item whose own commits already change code was built and not finished:
         # scheduling it again would build it twice. Records-only commits (a plan) don't count.
         if any(not rt.records_path(project, path)
@@ -1017,6 +1067,7 @@ def parallel(project, rt, view_mod, sync_refs=False, remote="origin"):
         "conflicts": conflicts,
         "plan_first": sorted(no_plan, key=lambda x: x["id"]),
         "built": sorted(built, key=lambda x: x["id"]),
+        "unmatched_labels": sorted(unmatched_labels, key=lambda x: x["id"]),
         "claimed": sorted(held),
     }
 

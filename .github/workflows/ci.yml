@@ -56,7 +56,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: SDLC records
-        run: python3 .ai-sdlc/bin/sdlc.py doctor --strict
+        run: |
+          python3 .ai-sdlc/bin/sdlc.py doctor --strict
+          python3 .ai-sdlc/bin/sdlc.py render --check
       - name: PR records
         if: github.event_name == 'pull_request'
         run: |

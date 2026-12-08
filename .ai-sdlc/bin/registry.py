@@ -89,14 +89,14 @@ def version_ok(spec, version):
     if spec == "builtin":
         return True
     if not isinstance(spec, str) or not spec.strip():
-        raise ValueError("expected a version range such as \">=6.0.0,<7.0.0\"")
+        raise ValueError("expected a version range such as \">=6.0.0,<7.0.0\" or \"builtin\"")
     have = parse_version(version)
     if have is None:
         raise ValueError("the running Nuhut version is unknown")
     for clause in spec.split(","):
         m = CLAUSE_RE.match(clause.strip())
         if not m:
-            raise ValueError("bad clause %r: use >=, < or == and a version" % clause.strip())
+            raise ValueError("bad clause %r: use >=, < or == and a version, or \"builtin\"" % clause.strip())
         want = parse_version(m.group(2))
         op = m.group(1)
         if (op == ">=" and have < want) or (op == "<" and have >= want) or (

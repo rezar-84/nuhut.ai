@@ -208,6 +208,10 @@ def _clean_ids(values):
     return out
 
 
+def _clean_labels(values):
+    return [tok.lower() for tok in _clean_globs(values)]
+
+
 def normalize_item(data, today=None):
     today = today or datetime.date.today().isoformat()
     raw_id = str(data.get("id") or "").strip()
@@ -255,6 +259,7 @@ def normalize_item(data, today=None):
         "status": status,
         "depends": _clean_ids(data.get("depends")),
         "touch": _clean_globs(data.get("touch")),
+        "requires": _clean_labels(data.get("requires")),
         "created": created,
         "updated": updated,
         "completed": completed,
@@ -982,8 +987,23 @@ def ledger_row_key(row):
 
 # ---------------------------------------------------------------- render & migrate
 
+def _has_render_shards(project):
+    for d, ext in ((items_dir(project), ".json"), (worklog_dir(project), ".md")):
+        if os.path.isdir(d) and any(n.endswith(ext) for n in os.listdir(d)):
+            return True
+    return False
+
+
 def render(project, check_only=False):
     """Materialize backlog.md and worklog.md from shards + legacy records (or check drift)."""
+    if not _has_render_shards(project):
+        return {
+            "in_sync": True,
+            "unsharded": True,
+            "check_only": bool(check_only),
+            "drift": [],
+            "files": [],
+        }
     pdir = project_dir(project)
     backlog_path = os.path.join(pdir, "backlog.md")
     worklog_path = os.path.join(pdir, "worklog.md")
@@ -1358,6 +1378,13 @@ def merge_shard_files(base_path, ours_path, theirs_path, now=None, marker_size=7
         if len(ids) != 1 or not list(ids)[0]:
             raise ShardMergeError("the three versions do not name one item ID (%s)"
                                   % ", ".join(sorted(repr(i) for i in ids)))
+        if not base:
+            t_a, t_b = str(ours.get("title") or "").strip(), str(theirs.get("title") or "").strip()
+            c_a, c_b = str(ours.get("created") or "").strip(), str(theirs.get("created") or "").strip()
+            if (t_a and t_b and t_a != t_b) or (c_a and c_b and c_a != c_b):
+                raise ShardMergeError(
+                    "%s was allocated twice on separate branches with different items (%r vs %r); "
+                    "renumber one item instead of merging them" % (list(ids)[0], t_a, t_b))
         merged, conflicts = merge_item_dicts(base, ours, theirs, now=now)
         if conflicts:
             text = render_merge_conflict(merged, conflicts, marker_size)

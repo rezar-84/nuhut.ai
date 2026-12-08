@@ -36,8 +36,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| NUHT-043 | Tier 1 approvals row (1 or 2), sdlc.py approve in a terminal, GitHub reviews only from Approvers (touch: optional/runtime/finish.py, optional/runtime/sdlc.py, optional/runtime/shards.py) | 1 | software-engineer |  | In progress |
-| NUHT-044 | NUHT-038 follow-ups: other hosts' CI files are Tier 1, advisory is info without a remote, 5.x base falls back, this repo's CI runs ci-check (touch: optional/runtime/sdlc.py, install.py, .github/workflows/ci.yml) | 1 | software-engineer |  | In progress |
 
 ## Next
 
@@ -45,14 +43,8 @@ Agreed, not started. Ordered by priority.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| NUHT-012 | finish accepts stale, stage-only or self-waived verify evidence (touch: optional/runtime/finish.py, optional/runtime/sdlc.py, tests/smoke.py) | 1 | qa |  | Ready |
-| NUHT-014 | Release pipeline: skip docs-only pushes, serialize runs, rebase before bot push, drop dead release.yml (touch: .github/workflows/version.yml, .github/workflows/release.yml, tools/semver.py) | 1 | devops-sre |  | Ready |
-| NUHT-016 | ADR 0003 and registry.py: nuhut-extension.json manifest, loader, version range (touch: optional/runtime/registry.py, install.py, optional/runtime/sdlc.py) | 1 | architect |  | Ready |
-| NUHT-022 | ci-check: enforce trailers, ledger run on HEAD, review file and path-derived tier floor in PR CI (touch: optional/runtime/sdlc.py, install.py) | 1 | devops-sre |  | Ready |
-| NUHT-024 | Approvals read from GitHub PR reviews instead of charter names (touch: optional/runtime/finish.py) | 1 | security | NUHT-023 | Ready |
-| NUHT-027 | Release records and deploy ledger (environment, version, items); rename claim release to unclaim (touch: optional/runtime/) | 1 | devops-sre |  | Ready |
-| NUHT-039 | Server-side pre-receive hook running ci-check; approval readers for non-GitHub hosts as extensions | 1 | software-engineer |  | Proposed |
-| NUHT-041 | Block a release while an S1 defect is open | 1 | software-engineer | NUHT-040 | Ready |
+| NUHT-062 | 6.0 retro ship-review follow-ups (release resumability, semver, deploy ledger durability) | 2 | devops-sre |  | Ready |
+| NUHT-072 | Audit work-item shape: whole-project role audits with templates and review naming (touch: optional/runtime/sdlc.py) | 2 | software-engineer |  | Ready |
 
 ## Blocked
 
@@ -70,6 +62,9 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-074 | Lease TTL and renewal on refs/nuhut/claims/<ID> (touch: optional/runtime/claims.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py) | 1 | architect |  | Parked | rezar-84 | Tier 1 plan approval: changes claim lease contract | 2026-11-30 |
+| NUHT-049 | ADR 0004: the kit records approvals; a system outside the agent's reach authenticates them (touch: handbook/project/adr/0004-trust-boundary.md, handbook/project/adr/README.md) | 1 | architect |  | Parked | rezar-84 | ADR decision: accept or reject the trust boundary (Tier 1 governance) | 2026-11-25 |
+| NUHT-037 | view --serve over the network: --host tailscale\|<ip>, access key in the link, read-only unless --allow-actions (touch: optional/runtime/view.py, docs/cli.md) | 1 | software-engineer |  | Parked | rezar-84 | Tier 1 by the charter (view --serve control plane), closed at Tier 2 by mistake: Tier 1 ship review and approval owed (NUHT-041 review finding 8) | 2026-11-23 |
 | NUHT-007 | Fresh-context review as a recorded independence level | 1 | architect |  | Parked | rezar-84 | plan and ADR approval: changes a Tier 1 governance gate | 2026-11-21 |
 
 ## Later
@@ -89,10 +84,47 @@ permanent record, and the entry is found by ID.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-079 | Path B debloat & cross-model hardening: fast verify (<30s), owed plan-check, guarded Commands rows, design-stage plan review, duplicate-ID merge guard, lease cleanup, and routing.py cleanup (touch: handbook/project/charter.md, optional/runtime/routing.py, optional/runtime/finish.py, optional/runtime/sdlc.py, optional/runtime/shards.py, tests/unit/test_model_economy.py, tests/unit/test_hardening.py, .ai-sdlc/bin/) | 1 | architect |  | Done | 2026-12-08 |
+| NUHT-078 | Milestone 0 + M1 harness prep: close worktree_scripts RCE, sync .ai-sdlc/bin, render --check in CI, remove shadowed test, fix Codex/Gemini benchmark harness (touch: optional/runtime/view.py, optional/runtime/claims.py, optional/runtime/sdlc.py, validate.py, tests/smoke.py, tests/unit/test_worktree_security.py, benchmarks/kit-value/measure.py, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, .github/workflows/ci.yml, .ai-sdlc/bin/) | 1 | security |  | Done | 2026-12-08 |
+| NUHT-077 | Model economy mode: task-aware model routing, retry escalation, budget enforcement, and speed/effort presets (touch: optional/runtime/routing.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py, optional/runtime/view.py, optional/runtime/view/, install.py, docs/cli.md, README.md, template/docs/process/10-multi-agent.md) | 2 | architect |  | Done | 2026-12-06 |
+| NUHT-066 | Release job validates the release commit, not the uncommitted bump (touch: .github/workflows/version.yml) | 1 | software-engineer |  | Done | 2026-12-06 |
+| NUHT-076 | Document push-based remote runner extension pattern (touch: docs/multi-agent.md, docs/extensions.md) | 3 | software-engineer |  | Done | 2026-11-30 |
+| NUHT-075 | Runner capability labels (requires on items, --label on parallel/dispatch) (touch: optional/runtime/shards.py, optional/runtime/claims.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py, docs/cli.md, README.md) | 2 | software-engineer |  | Done | 2026-11-30 |
+| NUHT-073 | sdlc-doctor names GEMINI.md for Antigravity; CI check notices a repo's own workflows (touch: optional/runtime/sdlc.py) | 3 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-071 | doctor reports charter Commands rows that disagree with profile.json (touch: optional/runtime/sdlc.py) | 2 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-070 | doctor reports edited kit files and extensions that Extensions allowed forbids (touch: optional/runtime/sdlc.py) | 2 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-069 | Extension nuhut-range error names builtin; template or ext add for a review-only agent (touch: docs/extensions.md) | 3 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-068 | render refuses on an unsharded install instead of rewriting from empty shards (touch: optional/runtime/shards.py) | 2 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-067 | Reviewer never defaults to codex; config and dispatch accept registry reviewers (touch: optional/runtime/view) | 2 | software-engineer |  | Done | 2026-11-29 |
+| NUHT-064 | Smoke test failures show as GitHub annotations (touch: tests/smoke.py) | 3 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-063 | Approvals survive finish's records commit and stale merged item branches; another item's run is not evidence (touch: optional/runtime/finish.py, optional/runtime/sdlc.py, tests/smoke.py) | 1 | security |  | Done | 2026-11-26 |
+| NUHT-061 | Retro ship-review fixes: a newer failing run blocks finish; approvals fail closed on unknown authors and tiers (touch: optional/runtime/finish.py, tests/smoke.py, docs/cli.md) | 1 | qa |  | Done | 2026-11-26 |
+| NUHT-060 | review's item diff sweeps in other items' commits made between the item's first and last (touch: optional/runtime/sdlc.py, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-059 | A routing check in validate.py: each skill's description picks its own prompts and no two collide (touch: validate.py, tests/skill-routing.json, optional/skills/) | 2 | qa |  | Done | 2026-11-26 |
+| NUHT-055 | Hooks: commit checks move to git hooks, no guessing at inline code, sdlc.py hooks list/on/off (touch: optional/runtime/hooks.py, optional/runtime/sdlc.py, install.py, tests/smoke.py) | 1 | security |  | Done | 2026-11-26 |
+| NUHT-053 | Fast verify: Tier 2 and 3 close on the charter's fast stages; CI and Tier 1 run every stage (touch: optional/runtime/sdlc.py, optional/runtime/finish.py, template/docs/project/charter.md, tests/smoke.py) | 1 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-046 | Pin GitHub Actions to commit SHAs and CI images to digests in ci.yml and the scaffolds | 1 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-044 | NUHT-038 follow-ups: other hosts' CI files are Tier 1, advisory is info without a remote, 5.x base falls back, this repo's CI runs ci-check (touch: optional/runtime/sdlc.py, install.py, .github/workflows/ci.yml) | 1 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-043 | Tier 1 approvals row (1 or 2), sdlc.py approve in a terminal, GitHub reviews only from Approvers (touch: optional/runtime/finish.py, optional/runtime/sdlc.py, optional/runtime/shards.py) | 1 | software-engineer |  | Done | 2026-11-26 |
+| NUHT-041 | Block a release while an S1 defect is open | 1 | software-engineer | NUHT-040 | Done | 2026-11-26 |
+| NUHT-027 | Release records and deploy ledger (environment, version, items); rename claim release to unclaim (touch: optional/runtime/) | 1 | devops-sre |  | Done | 2026-11-26 |
+| NUHT-024 | Approvals read from GitHub PR reviews instead of charter names (touch: optional/runtime/finish.py) | 1 | security | NUHT-023 | Done | 2026-11-26 |
+| NUHT-022 | ci-check: enforce trailers, ledger run on HEAD, review file and path-derived tier floor in PR CI (touch: optional/runtime/sdlc.py, install.py) | 1 | devops-sre |  | Done | 2026-11-26 |
+| NUHT-016 | ADR 0003 and registry.py: nuhut-extension.json manifest, loader, version range (touch: optional/runtime/registry.py, install.py, optional/runtime/sdlc.py) | 1 | architect |  | Done | 2026-11-26 |
+| NUHT-014 | Release pipeline: skip docs-only pushes, serialize runs, rebase before bot push, drop dead release.yml (touch: .github/workflows/version.yml, .github/workflows/release.yml, tools/semver.py) | 1 | devops-sre |  | Done | 2026-11-26 |
+| NUHT-012 | finish accepts stale, stage-only or self-waived verify evidence (touch: optional/runtime/finish.py, optional/runtime/sdlc.py, tests/smoke.py) | 1 | qa |  | Done | 2026-11-26 |
+| NUHT-058 | Fast verify labels stages the charter declares absent as Not run (touch: optional/runtime/sdlc.py, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-25 |
+| NUHT-057 | finish --commit: the item's records go in one commit with its trailers (touch: optional/runtime/sdlc.py, optional/claude-commands/sdlc-finish.md, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-25 |
+| NUHT-056 | The doctor cache timing test flakes under the parallel fast tier (touch: tests/smoke.py, tests/run.py) | 3 | qa |  | Done | 2026-11-25 |
+| NUHT-054 | Rotate the worklog past its 1,000-line limit (touch: handbook/project/worklog.md, handbook/project/worklog-archive/) | 3 | technical-writer |  | Done | 2026-11-25 |
+| NUHT-052 | A fresh install's doctor: blank Commands reported twice, empty records reported as never reviewed (touch: install.py, optional/runtime/sdlc.py, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-25 |
+| NUHT-051 | Roadmap and README status describe kit-v4; add an enforced-vs-recorded table (touch: docs/roadmap.md, README.md) | 3 | technical-writer |  | Done | 2026-11-25 |
+| NUHT-050 | Two check-command detectors disagree (install.py detect vs sdlc.py detect_candidate_commands) (touch: optional/runtime/sdlc.py, install.py) | 2 | software-engineer |  | Done | 2026-11-25 |
+| NUHT-048 | Detected check commands never reach the charter on a -y install (touch: install.py, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-25 |
+| NUHT-047 | status and parallel offer Ready items that already have code commits (touch: optional/runtime/claims.py, optional/runtime/status.py, tests/smoke.py) | 2 | software-engineer |  | Done | 2026-11-25 |
 | NUHT-042 | Distribution review: per-host enforcement table and an advisory mode for local-only git (touch: docs/landscape.md) | 3 | software-engineer |  | Done | 2026-11-22 |
 | NUHT-040 | Bugs agents notice: sdlc.py bug, severity on items, open S0-S2 in status and at session start, touch-path warnings, generated defects index (touch: optional/runtime/sdlc.py, optional/runtime/shards.py, optional/runtime/status.py, optional/runtime/hooks.py) | 2 | software-engineer |  | Done | 2026-11-22 |
 | NUHT-038 | CI context beyond GitHub: GitLab, Bitbucket, Gitea and NUHUT_BASE/NUHUT_HEAD; more --scaffold-ci targets; doctor reports advisory-only repos (touch: optional/runtime/sdlc.py, optional/runtime/registry.py, install.py) | 2 | software-engineer |  | Done | 2026-11-22 |
-| NUHT-037 | view --serve over the network: --host tailscale\|<ip>, access key in the link, read-only unless --allow-actions (touch: optional/runtime/view.py, docs/cli.md) | 2 | software-engineer |  | Done | 2026-11-22 |
 | NUHT-035 | Move smoke tests to unittest with selection, a fast unit tier and a parallel pty tier (touch: tests/) | 2 | qa |  | Done | 2026-11-22 |
 | NUHT-034 | Webhook notifications for blocked, approval-needed and review-blocking events | 2 | devops-sre | NUHT-018 | Done | 2026-11-22 |
 | NUHT-033 | Standards discovery: extract codebase conventions via lens | 2 | architect |  | Done | 2026-11-22 |
@@ -127,3 +159,5 @@ rejected stops it being proposed, discussed, and rejected again. The ID stays re
 
 | ID | Task | Tier | Owner role | Depends on | Status | Why dropped | When |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-045 | Signed approvals: verify local approvals, waivers and defect acceptances against an allowed-signers file on the default branch | 1 | software-engineer |  | Dropped | ADR 0004: authentication comes from the git host, not from records in the agent's environment | 2026-11-25 |
+| NUHT-039 | Server-side pre-receive hook running ci-check; approval readers for non-GitHub hosts as extensions | 1 | software-engineer |  | Dropped | ADR 0004: server-side enforcement is the git host's branch protection | 2026-11-25 |
