@@ -14,7 +14,7 @@
     ".agents/skills/sdlc-slop-filter/SKILL.md": "6e62f753862efd439bab720de3d1c16a5255a5b9c0f726357e5c5a5e1fc5d387",
     ".agents/skills/sdlc-test-first/SKILL.md": "97d20834ba317a0b3d5fa34d92684e44065c721cd2e58eb03c17797c730fa229",
     ".agents/skills/sdlc-verify/SKILL.md": "ad7a6d7b0f6d89dd5c46bd78fc6c83886ef9215ff9f7ba38bd84c126c31517cf",
-    ".ai-sdlc/bin/claims.py": "3d243c8c3a8bf64ed20e00c019d2995c0ad2089568da5a32dd0f1c72a7ee18db",
+    ".ai-sdlc/bin/claims.py": "3fc475fe50c3f31a7206f725c6435cea3968f80a6f970bad16256c2f3a2c0628",
     ".ai-sdlc/bin/detect.py": "5aa045592043eab9c079ce6417fcd0309db685f65350fc12176d554a1e2b3ea6",
     ".ai-sdlc/bin/dispatch.py": "305cbd076aa80da3b323e655b57d49cc284b2d6f1ee1270d9c778d30d5d2735b",
     ".ai-sdlc/bin/ext.py": "d1b58e5f2493b88d4d4a884f5d7b0e3292f215da10e6650a14418fb250782bdc",

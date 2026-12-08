@@ -167,9 +167,8 @@ def _trusted_charter_text(project, rt=None):
             text, source = rt.trusted_text(project, charter_path)
         except (IOError, OSError, ValueError, RuntimeError):
             return ""
-        if source == "working-tree" and has_commits:
-            return ""
-        return text or ""
+        if source != "working-tree":
+            return text or ""
     if hasattr(project, "git") and charter_path:
         rel = str(charter_path).replace(os.sep, "/")
         for cand in ("refs/remotes/origin/main", "refs/remotes/origin/master",
