@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: approved
 owner: rezar-84
 last-reviewed: 2026-12-08
 ---
 
 # ADR 0005: Default new installs to compact docs profile and Lean effort mode
 
-- **Status:** Proposed (awaiting `rezar-84` Tier 1 merge approval on `NUHT-080`).
+- **Status:** Approved on 2026-12-08 by `rezar-84` in an agent session; the agent recorded this line.
 - **Date:** 2026-12-08
 - **Deciders:** rezar-84
 - **Work item:** NUHT-080

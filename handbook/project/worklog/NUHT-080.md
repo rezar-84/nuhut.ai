@@ -1,7 +1,7 @@
 ## NUHT-080 — Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile
 
 **Date:** 2026-12-08 **Tier:** 1 **Effort:** Normal
-**Status:** Parked (awaiting `rezar-84` Tier 1 merge approval)
+**Status:** Done (approved by `rezar-84`)
 **Branch/commits:** `feat/NUHT-080-speed-and-token-economy` / `ee42078..9226db8`
 
 ### What changed
@@ -25,7 +25,7 @@ Cut Tier 1 verification wall-clock time (~747s → ~440–455s, ~40% faster, plu
 
 ### Not done
 
-- Merge to `main` and release (Tier 1 human approval required from `rezar-84`).
+nothing
 
 ### Discovered
 
@@ -34,7 +34,7 @@ Cut Tier 1 verification wall-clock time (~747s → ~440–455s, ~40% faster, plu
 
 ### Decisions
 
-- `handbook/project/adr/0005-compact-lean-defaults.md` (Proposed; awaiting `rezar-84` approval).
+- `handbook/project/adr/0005-compact-lean-defaults.md` (Approved by `rezar-84`).
 
 ### Assumptions used
 
