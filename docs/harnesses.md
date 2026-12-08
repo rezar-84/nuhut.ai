@@ -89,12 +89,13 @@ fails CI. `python3 validate.py --reading-lists` prints them:
 The 3.5.0 figures use that version's own reading lists. Tier 2's figure is before any
 role playbook, which the change's surfaces add.
 
-`--profile compact` installs the card, roles, templates and project records but omits the
-numbered `process/` documents the card summarises. One source for every rule either way —
-it is a packaging choice, not a second copy written in shorter words. A Tier 1 change
-then has no escalation document to appeal to, so choose it deliberately; the charter's
-**Agent environment** table records which profile is installed and the minimum context
-window the reading list assumes.
+`--profile compact` is the default for new installs: it installs the operating card,
+roles, templates and project records while omitting the numbered `process/` essays the
+card summarises. One source for every rule either way — it is a packaging choice, not a
+second copy written in shorter words. Pass `--profile full` whenever a project wants the
+full numbered `process/` handbook for Tier 1 escalation reference; existing full installs
+stay full on `--upgrade`. The charter's **Agent environment** table records which profile
+is installed and the minimum context window the reading list assumes.
 
 `--docs-dir` is for a project whose `docs/` already means something else. The installed
 contract, commands, and skills all follow the chosen name automatically.

@@ -97,7 +97,7 @@ The setup also asks about things that used to be flags only:
 | Which AI coding tools will work in this repository? (tools found in the repo are pre-ticked) | `--harness` |
 | How do you work? Solo / Team / Regulated | `--preset` |
 | Tier rules: Standard / Strict | `--tier-rules` |
-| How much process documentation should the agent read? Full / Compact | `--profile` |
+| How much process documentation should the agent read? Compact (default) / Full | `--profile` |
 | Enforce the rules mechanically? None / Agent hooks / Git hooks / Both | `--hooks`, `--git-hooks` |
 | Should the kit's own tools (`.ai-sdlc/`) be committed? Commit / Ignore / Ignore locally | `--gitignore-tools`, `--git-exclude` |
 | Starter test plan? Starter CI workflow? | `--scaffold-tests`, `--scaffold-ci` |

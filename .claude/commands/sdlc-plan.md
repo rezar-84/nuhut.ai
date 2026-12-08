@@ -25,7 +25,7 @@ Follow `handbook/process/00-operating-model.md`. Specifically:
    Definition of Ready items knowable at FRAME (`handbook/process/03-ready-and-done.md`) —
    if one fails, record the blocker rather than guessing past it. Resolve effort mode in
    this order: `--mode` or explicit request → recorded work-item override → charter
-   default → `Normal`; record it separately from the risk tier. Resolve the development
+   default → `Lean`; record it separately from the risk tier. Resolve the development
    method the same way: `--epic` or an explicit request → the work item → the charter's
    **Development method** → `Item`. If it is `Epic`, follow
    `handbook/process/11-epics.md` instead of steps 3–4 below: write

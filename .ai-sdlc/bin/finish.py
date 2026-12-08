@@ -233,7 +233,7 @@ def release_item_test_locks(rt, project, item, commits, verify_ok, bite_ok):
 
 
 def resolve_effort(rt, project, item, cells):
-    """Resolve effort mode in contract order: item override -> plan override -> charter default -> Normal."""
+    """Resolve effort mode in contract order: item override -> plan override -> charter default -> profile -> Lean."""
     sh = shards.load_item(project, item)
     if sh and sh.get("effort") in rt.EFFORT:
         return sh["effort"]
@@ -253,8 +253,7 @@ def resolve_effort(rt, project, item, cells):
                 if m:
                     return m.group(1).capitalize()
                 break
-    effort, state = rt.choice(rt.labelled(project.charter, "Default effort mode") or "", rt.EFFORT)
-    return effort if state == "decided" else "Normal"
+    return rt.default_effort_mode(project)
 
 
 def waiver_approvers(rt, project):
@@ -1398,13 +1397,15 @@ def link_evidence(rt, project, apply=False):
     for name, summary in rt.evidence_runs(project):
         if name in seen:
             continue
-        for e in summary.get("stages", []):
-            if "exit_code" in e:
-                rows.append({"time": summary.get("generated", ""), "commit": summary.get("git_head", ""),
-                             "dirty": bool(summary.get("dirty")), "stage": e.get("stage"),
-                             "command": e.get("command", ""), "exit_code": e.get("exit_code"),
-                             "result": e.get("result", ""), "output_sha256": e.get("log_sha256", ""),
-                             "run": name, "item": summary.get("item", "")})
+        item_ids = summary.get("items") or ([summary["item"]] if summary.get("item") else [""])
+        for iid in item_ids:
+            for e in summary.get("stages", []):
+                if "exit_code" in e:
+                    rows.append({"time": summary.get("generated", ""), "commit": summary.get("git_head", ""),
+                                 "dirty": bool(summary.get("dirty")), "stage": e.get("stage"),
+                                 "command": e.get("command", ""), "exit_code": e.get("exit_code"),
+                                 "result": e.get("result", ""), "output_sha256": e.get("log_sha256", ""),
+                                 "run": name, "item": iid})
     if apply and rows:
         rt.ledger_append(project, rows)
     runs = sorted(set(r["run"] for r in rows))

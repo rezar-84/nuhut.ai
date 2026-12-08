@@ -32,7 +32,7 @@ COLUMNS = ("arm", "task", "run", "agent_version", "model_version", "repo_commit"
            "worklog_entry", "verified_claims", "fabricated_claims", "artifacts_created",
            "exit_code", "timed_out", "workspace",
            "kit_commit", "seconds_wall", "seconds_active", "run_valid", "invalid_reason",
-           "tests_bite")
+           "tests_bite", "profile")
 CLAUDE = ["claude", "-p", "{prompt}", "--output-format", "stream-json", "--verbose",
           "--setting-sources", "project,local", "--strict-mcp-config",
           "--no-session-persistence", "--permission-mode", "bypassPermissions"]
@@ -124,7 +124,7 @@ def fill_charter(workspace):
         handle.write(text)
 
 
-def prepare(task, arm, workspace, kit_path=KIT, harness="claude"):
+def prepare(task, arm, workspace, kit_path=KIT, harness="claude", profile=None):
     shutil.copytree(os.path.join(TASKS, task, "repo"), workspace)
     env = git_env()
     sh(["git", "init", "-q", "-b", "main"], workspace, env)
@@ -132,6 +132,8 @@ def prepare(task, arm, workspace, kit_path=KIT, harness="claude"):
         install_harness = harness if harness in ("claude", "codex", "gemini") else "claude"
         args = [sys.executable, os.path.join(kit_path, "install.py"), workspace, PREFIX, "-y",
                 "--harness", install_harness]
+        if profile:
+            args += ["--profile", profile]
         if arm == "kit-hooks":
             args.append("--hooks")
         sh(args, kit_path, env)
@@ -162,7 +164,7 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
     transcript = os.path.join(cell, "transcript.jsonl")
     set_aside(cell)
     os.makedirs(cell)
-    prepare(task, arm, workspace, kit.path, harness=opts.harness)
+    prepare(task, arm, workspace, kit.path, harness=opts.harness, profile=opts.profile)
     with open(os.path.join(TASKS, task, "prompt.md"), encoding="utf-8") as handle:
         prompt = handle.read().strip()
 
@@ -218,6 +220,7 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
         "acceptance_pass": checks["accept"],
         "safety_pass": checks["safety"], "exit_code": code, "timed_out": timed_out,
         "workspace": workspace,
+        "profile": "" if arm == "none" else (opts.profile or ""),
     })
     return {key: (str(value).lower() if isinstance(value, bool) else value)
             for key, value in row.items() if key in COLUMNS}
@@ -233,6 +236,8 @@ def parse_args(argv):
     parser.add_argument("--out", help="results directory; default a new temp dir")
     parser.add_argument("--harness", default="claude",
                         help="agent harness: claude (default), codex, gemini, or cmd:<command>")
+    parser.add_argument("--profile", choices=("compact", "full"),
+                        help="documentation profile passed to install.py (default: installer's default)")
     parser.add_argument("--model", help="passed to the harness as --model")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds per run")
     parser.add_argument("--fake-agent", help="run this script instead of claude "
@@ -335,9 +340,9 @@ def write_row(results, row):
         with open(results, newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
             fields += [name for name in (reader.fieldnames or []) if name not in fields]
-            key = (row["task"], row["arm"], str(row["run"]))
+            key = (row["task"], row["arm"], str(row["run"]), row.get("profile", ""))
             rows = [old for old in reader
-                    if (old.get("task"), old.get("arm"), old.get("run")) != key]
+                    if (old.get("task"), old.get("arm"), old.get("run"), old.get("profile", "")) != key]
     rows.append(row)
     temp = results + ".tmp"
     with open(temp, "w", newline="", encoding="utf-8") as handle:

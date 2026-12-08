@@ -284,12 +284,11 @@ def resolve_route(project, rt, item_meta, harness="", phase="build", attempt=1,
     lookup_phase = "build" if phase_norm == "repair" else phase_norm
     attempt_num = max(1, int(attempt or 1))
 
-    # Resolve charter default effort
-    charter_effort = "Normal"
-    if rt is not None and project is not None and getattr(project, "charter", None):
-        eff_val, _ = rt.choice(rt.labelled(project.charter, "Default effort mode"), rt.EFFORT)
-        if eff_val:
-            charter_effort = eff_val
+    # Resolve project default effort (charter -> profile -> Lean)
+    if rt is not None and hasattr(rt, "default_effort_mode"):
+        charter_effort = rt.default_effort_mode(project)
+    else:
+        charter_effort = "Lean"
     item_effort = _normalise_effort((item_meta or {}).get("effort"), fallback="")
 
     budget_info = resolve_timeout_and_budget(

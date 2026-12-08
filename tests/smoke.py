@@ -33,6 +33,9 @@ sys.path.insert(0, ROOT)
 import install as installer
 
 failures = []
+# Timing-sensitive tests run serially after parallel workers in tests/run.py --jobs N
+# so CPU contention cannot cause warm-cache timing flakes.
+SERIAL = {"test_json_and_doctor_cache"}
 
 
 def run(args, cwd=ROOT):
@@ -323,7 +326,7 @@ def test_gitignore_options():
 def test_managed_upgrade():
     print("managed upgrade")
     d = tempfile.mkdtemp(prefix="sdlc-upgrade-")
-    run([d, "ACME", "-y"])
+    run([d, "ACME", "-y", "--profile", "full"])
     manifest_path = os.path.join(d, ".ai-sdlc", "manifest.json")
     manifest = json.loads(read(d, ".ai-sdlc/manifest.json"))
 
@@ -632,8 +635,10 @@ def test_harness_wiring():
 def test_profiles():
     print("documentation profiles")
     d = tempfile.mkdtemp(prefix="sdlc-profile-compact-")
-    code, out = run([d, "CMP", "-y", "--profile", "compact"])
+    code, out = run([d, "CMP", "-y"])
     check("exit 0", code == 0, out[-300:])
+    check("compact is the default", not os.path.exists(
+        os.path.join(d, "docs", "process", "00-operating-model.md")), out[-300:])
     check("the card is installed", "Operating card" in read(d, "docs/CARD.md"))
     check("numbered process documents are omitted",
           not os.path.exists(os.path.join(d, "docs", "process")) or
@@ -650,8 +655,10 @@ def test_profiles():
 
     # An upgrade must find a compact install, and must not silently make it full.
     code, out = run([d, "CMP", "--upgrade"])
-    check("compact installs can be upgraded", code == 0 and "nothing to upgrade" not in out,
-          out[-300:])
+    check("compact installs can be upgraded", code == 0 and "nothing to upgrade" not in out
+          and "Already up to date" in out, out[-400:])
+    check("upgrade preserves the compact note on CARD.md",
+          "compact profile" in read(d, "docs/CARD.md"))
     check("upgrade does not restore the omitted documents",
           not [f for f in os.listdir(os.path.join(d, "docs", "process"))
                if f[:2].isdigit()] if os.path.isdir(os.path.join(d, "docs", "process"))
@@ -659,8 +666,8 @@ def test_profiles():
     shutil.rmtree(d, ignore_errors=True)
 
     d = tempfile.mkdtemp(prefix="sdlc-profile-full-")
-    code, out = run([d, "FUL", "-y"])
-    check("full is the default", os.path.exists(
+    code, out = run([d, "FUL", "-y", "--profile", "full"])
+    check("full installs the numbered process handbook", os.path.exists(
         os.path.join(d, "docs", "process", "00-operating-model.md")), out[-300:])
     check("full installs the card too", os.path.exists(os.path.join(d, "docs", "CARD.md")))
     check("full card carries no compact note",
@@ -2623,7 +2630,7 @@ def test_profile():
     check("profile records the kit version",
           profile.get("kit_version") == installer.VERSION, str(profile.get("kit_version")))
     check("profile uses safe mode defaults",
-          profile.get("schema") == 2 and profile.get("effort_mode") == "normal" and
+          profile.get("schema") == 2 and profile.get("effort_mode") == "lean" and
           profile.get("acquisition_profile") == "standard", str(profile))
     check("every fact is present and boolean",
           sorted(profile.get("facts", {})) == sorted(installer.FACT_IDS) and
@@ -3183,7 +3190,7 @@ def test_review_fixes():
 def test_epics():
     print("epics: opt-in development method")
     d = tempfile.mkdtemp(prefix="sdlc-epic-default-")
-    code, out = run([d, "EPC", "-y", "--create"])
+    code, out = run([d, "EPC", "-y", "--create", "--profile", "full"])
     check("default install exits 0", code == 0, out[-300:])
     check("the method defaults to item in the profile",
           json.loads(read(d, ".ai-sdlc/profile.json")).get("dev_method") == "item")
@@ -3245,7 +3252,7 @@ def test_epics():
 def test_decision_and_stack():
     print("decision style and stack evaluation")
     d = tempfile.mkdtemp(prefix="sdlc-decision-")
-    code, out = run([d, "DEC", "-y"])
+    code, out = run([d, "DEC", "-y", "--profile", "full"])
     check("default install exits 0", code == 0, out[-300:])
     check("the style defaults to guide in the profile",
           json.loads(read(d, ".ai-sdlc/profile.json")).get("decision_style") == "guide")
@@ -3330,8 +3337,26 @@ def test_guided_setup():
         e = tempfile.mkdtemp(prefix="sdlc-replay-")
         args = m.group(1).split()[2:]
         code, out = run([e] + args)
+        replayed = json.loads(read(e, ".ai-sdlc/profile.json") or "{}")
         check("the printed command replays the same wiring",
-              code == 0 and os.path.exists(os.path.join(e, ".cursor", "rules", "agents.mdc")), out[-300:])
+              code == 0 and os.path.exists(os.path.join(e, ".cursor", "rules", "agents.mdc"))
+              and replayed.get("effort_mode") == "lean"
+              and replayed.get("profile") == "compact", out[-300:])
+        shutil.rmtree(e, ignore_errors=True)
+    shutil.rmtree(d, ignore_errors=True)
+
+    # Choosing team preset (Normal effort) in the wizard emits a command that replays as Normal.
+    d = fixture("fastapi")
+    code, log = drive([d, "TM"], [("How do you work?", "team")])
+    m = re.search(r"(\./install\.sh \S+ TM -y[^\r\n]*)", log)
+    check("team preset wizard emits --preset team", code == 0 and m and "--preset team" in m.group(1),
+          log[-600:])
+    if m:
+        e = tempfile.mkdtemp(prefix="sdlc-replay-team-")
+        code, out = run([e] + m.group(1).split()[2:])
+        replayed = json.loads(read(e, ".ai-sdlc/profile.json") or "{}")
+        check("replaying the team equivalent command installs Normal effort",
+              code == 0 and replayed.get("effort_mode") == "normal", str(replayed))
         shutil.rmtree(e, ignore_errors=True)
     shutil.rmtree(d, ignore_errors=True)
 
@@ -3449,7 +3474,7 @@ def test_setup_paths():
     m = re.search(r"(\d+) new files\.", log)
     added = re.search(r"Done: (\d+) added", log)
     check("files: the preview lists the paths", code == 0 and "Files that would be written" in log
-          and "docs/process/" in log, log[-800:])
+          and "docs/CARD.md" in log, log[-800:])
     pointers = len(re.findall(r"  add +\S+ \(pointer to AGENTS\.md\)", log))   # not in "added"
     check("files: the preview count is what was written",
           m and added and int(m.group(1)) == int(added.group(1)) + pointers,
@@ -3529,13 +3554,13 @@ def test_arrow_keys():
     d = fixture("next")
     code, log = drive([d, "ARX"], [
         ("How do you want to set this up?", down + down),
-        ("Default effort mode", up),                      # Normal -> Lean
+        ("Default effort mode", down),                    # Lean -> Normal
         ("Are direct commits to", "y"),
         ("Quit without writing", "n"),
     ], mode=None, plain=False)
     charter = read(d, "docs/project/charter.md")
     check("arrows: every-question mode reached the process section", code == 0
-          and "| **Default effort mode** | Lean |" in charter, log[-600:])
+          and "| **Default effort mode** | Normal |" in charter, log[-600:])
     check("arrows: y answers a yes/no at once", "| **Direct commits to it** | allowed" in charter
           or "Direct commits to it  Yes" in log, log[-2500:])
     shutil.rmtree(d, ignore_errors=True)
@@ -4518,7 +4543,7 @@ def test_specs():
     d = tempfile.mkdtemp(prefix="sdlc-specs-")
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     subprocess.call(["git", "init", "-q", d])
-    code, out = run([d, "SPX", "-y"])
+    code, out = run([d, "SPX", "-y", "--profile", "full"])
     check("installs with the spec templates and process doc", code == 0
           and os.path.isfile(os.path.join(d, "docs", "templates", "spec-change.md"))
           and os.path.isfile(os.path.join(d, "docs", "process", "15-specs.md"))
@@ -4615,7 +4640,7 @@ def test_repair_and_uninstall():
     print("repair and uninstall")
     d = tempfile.mkdtemp(prefix="sdlc-uninstall-")
     subprocess.call(["git", "init", "-q"], cwd=d)
-    run([d, "UNI", "-y", "--hooks", "--git-hooks", "all", "--harness", "claude,gemini,cursor"])
+    run([d, "UNI", "-y", "--profile", "full", "--hooks", "--git-hooks", "all", "--harness", "claude,gemini,cursor"])
     settings_rel = ".claude/settings.json"
     settings = json.loads(read(d, settings_rel))
     settings["permissions"] = {"allow": ["Bash(ls)"]}
@@ -5261,7 +5286,7 @@ def test_finish():
     print("finish: evidence, waivers, drafted entry, Tier 1 parks; guard; baseline; record repairs")
     d = tempfile.mkdtemp(prefix="sdlc-finish-")
     subprocess.call(["git", "init", "-q", d])
-    run([d, "FIN", "-y"])
+    run([d, "FIN", "-y", "--effort-mode", "normal"])
     script = os.path.join(d, ".ai-sdlc", "bin", "sdlc.py")
     git = ["git", "-c", "user.email=t@t", "-c", "user.name=tester"]
 
@@ -5501,7 +5526,7 @@ def test_finish_evidence_binding():
     print("finish: verify evidence binds to the item's newest code commit; waivers need an approver")
     d = tempfile.mkdtemp(prefix="sdlc-evb-")
     subprocess.call(["git", "init", "-q", "-b", "main", d])
-    run([d, "EVB", "-y"])
+    run([d, "EVB", "-y", "--effort-mode", "normal"])
     for key, value in (("user.name", "tester"), ("user.email", "t@t"), ("commit.gpgsign", "false")):
         subprocess.call(["git", "config", key, value], cwd=d)
     script = os.path.join(d, ".ai-sdlc", "bin", "sdlc.py")

@@ -56,7 +56,7 @@ approver.
 ## Effort modes
 
 Resolve independently of tier per [`process/00-operating-model.md`](process/00-operating-model.md):
-explicit request → recorded work-item override → charter default → `Normal`. Record the
+explicit request → recorded work-item override → charter default → `Lean`. Record the
 effective mode in the plan and worklog.
 
 | Mode | Above the unchanged risk floor |

@@ -26,7 +26,7 @@ Turn a request into a bounded unit of work.
 - Classify the **risk tier** (see "Risk tiers" in `AGENTS.md`). This decides everything
   downstream, including how much of this document applies.
 - Resolve the **effort mode** independently of risk: explicit request → recorded
-  work-item override → charter default → `Normal`. Record it in the plan and worklog.
+  work-item override → charter default → `Lean`. Record it in the plan and worklog.
 - Check `project/assumptions-and-risks.md` — the thing you are about to build may
   already be blocked on a decision nobody made.
 - Check the Definition of Ready items marked **checkable at FRAME**
