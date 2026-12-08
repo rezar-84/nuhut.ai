@@ -29,6 +29,7 @@
 ## Files that change
 - `tests/smoke.py`
 - `tests/unit/test_verify_multi_item.py` (new)
+- `tests/unit/test_model_economy.py`
 - `optional/runtime/**`
 - `install.py`
 - `template/docs/**`
@@ -49,6 +50,11 @@
 - `.ai-sdlc/bin/**`
 - `.ai-sdlc/manifest.json`
 - `.ai-sdlc/profile.json`
+
+## Rollback
+- Revert the `NUHT-080` merge commit (or commits on `feat/NUHT-080-speed-and-token-economy`).
+- No stored data format, shard schema, or manifest schema changes are introduced; existing installs retain their recorded `profile` and `effort_mode` across upgrades and rollbacks.
+- Individual projects can opt out without rollback via `--profile full` or `--preset team` / `--effort-mode normal`.
 
 ## Verification
 - Measure `python3 tests/run.py --jobs 4` wall-clock time (original stretch target `<3 min`; measured `439.9s` / ~7.3 min vs ~747s sequential — ~41% speedup, 0 failures; serial tests and long end-to-end upgrade/dispatch suites form the critical path, so further reduction requires splitting those suites in a follow-up item).

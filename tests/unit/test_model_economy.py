@@ -59,6 +59,29 @@ class ModelEconomyTest(unittest.TestCase):
         self.assertEqual(r["model"], "")
         self.assertEqual(r["effort"], "Normal")
 
+    def test_undecided_charter_effort_falls_back_through_profile_to_lean(self):
+        undecided = CHARTER_BASE.replace(
+            "| **Default effort mode** | `Normal` |",
+            "| **Default effort mode** | `Lean` · `Normal` · `Beast` _(default: Lean)_ |",
+        )
+        with open(os.path.join(self.tmp, "handbook", "project", "charter.md"), "w", encoding="utf-8") as fh:
+            fh.write(undecided)
+        # No profile effort_mode -> Lean
+        p_none = sdlc.Project(self.tmp)
+        self.assertEqual(sdlc.default_effort_mode(p_none), "Lean")
+        self.assertEqual(routing.resolve_route(p_none, sdlc, {"id": "TEST-1", "tier": "2"}, harness="claude")["effort"], "Lean")
+        # Profile effort_mode = lean -> Lean
+        with open(os.path.join(self.tmp, ".ai-sdlc", "profile.json"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"docs_dir": "handbook", "prefix": "TEST", "effort_mode": "lean"}) + "\n")
+        p_lean = sdlc.Project(self.tmp)
+        self.assertEqual(routing.resolve_route(p_lean, sdlc, {"id": "TEST-1", "tier": "2"}, harness="claude")["effort"], "Lean")
+        # Profile effort_mode = normal (existing upgraded install) -> Normal
+        with open(os.path.join(self.tmp, ".ai-sdlc", "profile.json"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"docs_dir": "handbook", "prefix": "TEST", "effort_mode": "normal"}) + "\n")
+        p_norm = sdlc.Project(self.tmp)
+        self.assertEqual(sdlc.default_effort_mode(p_norm), "Normal")
+        self.assertEqual(routing.resolve_route(p_norm, sdlc, {"id": "TEST-1", "tier": "2"}, harness="claude")["effort"], "Normal")
+
     def test_economy_preset_splits_by_tier_phase_and_escalates_on_retry(self):
         item_t3 = {"id": "TEST-3", "tier": "3"}
         item_t2 = {"id": "TEST-2", "tier": "2"}

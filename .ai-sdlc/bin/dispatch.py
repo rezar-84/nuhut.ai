@@ -597,8 +597,7 @@ def run_dispatch(rt, project, opts):
             merged_map = shards.merged_items(wt_project)
             item_meta = dict(merged_map.get(item_id) or {"id": item_id, "title": item_id, "tier": "2", "type": "feat"})
             if not item_meta.get("effort"):
-                eff_val, _ = rt.choice(rt.labelled(wt_project.charter, "Default effort mode"), rt.EFFORT)
-                item_meta["effort"] = eff_val or "Normal"
+                item_meta["effort"] = rt.default_effort_mode(wt_project)
 
             verified_ok = False
             last_diag = ""

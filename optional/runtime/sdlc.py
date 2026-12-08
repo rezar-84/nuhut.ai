@@ -3975,15 +3975,28 @@ def detect_candidate_commands(project):
     return candidates
 
 
+def default_effort_mode(project):
+    """Resolve project default effort: decided charter row -> profile.json effort_mode -> Lean."""
+    if project is None:
+        return "Lean"
+    val, state = choice(labelled(getattr(project, "charter", "") or "", "Default effort mode"), EFFORT)
+    if state == "decided" and val:
+        return val
+    prof_effort = (getattr(project, "profile", None) or {}).get("effort_mode")
+    if prof_effort:
+        matched = next((o for o in EFFORT if o.lower() == str(prof_effort).lower()), None)
+        if matched:
+            return matched
+    return "Lean"
+
+
 def kit_status(project):
     """Structured inventory of the kit installation, active constraints, token reading
     budget, wired harnesses/hooks, and safe mechanical repairs."""
     charter = project.charter
     prof = project.profile or {}
     effort_val, effort_state = choice(labelled(charter, "Default effort mode"), EFFORT)
-    if not effort_val and prof.get("effort_mode"):
-        effort_val = next((o for o in EFFORT if o.lower() == str(prof["effort_mode"]).lower()), None)
-    effort_resolved = effort_val or "Lean"
+    effort_resolved = default_effort_mode(project)
     ind_policy, ind_tiers, ind_state = independent_review_policy(charter, prof)
     tier_val, tier_state = choice(labelled(charter, "Tier rules"), TIER_RULES)
     if not tier_val and prof.get("tier_rules"):
@@ -4376,14 +4389,14 @@ def configure_kit(project, changes):
         ts = changes["token_saving"]
         on = ts in (True, "on", "true", "1", 1)
         if on:
-            prev_effort, _ = choice(labelled(text, "Default effort mode"), EFFORT)
+            prev_effort = default_effort_mode(project)
             prev_ind, _, _ = independent_review_policy(text, project.profile or {})
             prev_tier, _ = choice(labelled(text, "Tier rules"), TIER_RULES)
             prev_budget = UNFILLED.sub("", labelled(text, "Agent budget per tier") or "").strip()
             existing_prev = (project.profile or {}).get("pre_token_saving") or {}
             if not (project.profile or {}).get("token_saving"):
                 extra_profile["pre_token_saving"] = {
-                    "effort_mode": prev_effort or existing_prev.get("effort_mode") or "Normal",
+                    "effort_mode": prev_effort or existing_prev.get("effort_mode") or "Lean",
                     "independent_review": prev_ind or existing_prev.get("independent_review") or "none",
                     "tier_rules": prev_tier or existing_prev.get("tier_rules") or "Standard",
                     "agent_budget": prev_budget or existing_prev.get("agent_budget") or (
@@ -4405,9 +4418,7 @@ def configure_kit(project, changes):
             applied.append("token_saving=on (Lean, single-agent review, Standard tier rules, compact budget)")
         else:
             prev = (project.profile or {}).get("pre_token_saving") or {}
-            restored_effort = prev.get("effort_mode") or "Normal"
-            if restored_effort == "Lean":
-                restored_effort = "Normal"
+            restored_effort = prev.get("effort_mode") or "Lean"
             restored_ind = prev.get("independent_review") or "none"
             restored_tier = prev.get("tier_rules") or "Standard"
             restored_budget = prev.get("agent_budget") or (

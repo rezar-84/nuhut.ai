@@ -18,6 +18,7 @@
     "validate.py",
     "handbook/CARD.md",
     "handbook/process/00-operating-model.md",
+    "handbook/project/adr/0005-compact-lean-defaults.md",
     "handbook/project/charter.md",
     ".claude/",
     ".agents/",

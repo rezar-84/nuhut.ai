@@ -233,7 +233,7 @@ def release_item_test_locks(rt, project, item, commits, verify_ok, bite_ok):
 
 
 def resolve_effort(rt, project, item, cells):
-    """Resolve effort mode in contract order: item override -> plan override -> charter default -> Normal."""
+    """Resolve effort mode in contract order: item override -> plan override -> charter default -> profile -> Lean."""
     sh = shards.load_item(project, item)
     if sh and sh.get("effort") in rt.EFFORT:
         return sh["effort"]
@@ -253,15 +253,7 @@ def resolve_effort(rt, project, item, cells):
                 if m:
                     return m.group(1).capitalize()
                 break
-    effort, state = rt.choice(rt.labelled(project.charter, "Default effort mode") or "", rt.EFFORT)
-    if state == "decided":
-        return effort
-    prof_effort = (project.profile or {}).get("effort_mode")
-    if prof_effort:
-        matched = next((o for o in rt.EFFORT if o.lower() == str(prof_effort).lower()), None)
-        if matched:
-            return matched
-    return "Lean"
+    return rt.default_effort_mode(project)
 
 
 def waiver_approvers(rt, project):

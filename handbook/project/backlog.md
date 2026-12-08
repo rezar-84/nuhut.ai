@@ -36,6 +36,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| NUHT-080 | Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile (touch: tests/smoke.py, tests/unit/test_verify_multi_item.py, optional/runtime/, install.py, template/docs/, optional/claude-commands/, optional/skills/, validate.py, handbook/CARD.md, handbook/process/00-operating-model.md, handbook/project/adr/0005-compact-lean-defaults.md, handbook/project/charter.md, .claude/, .agents/, .github/workflows/ci.yml, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, docs/cli.md, docs/install.md, docs/harnesses.md, README.md, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .ai-sdlc/profile.json) | 1 (effort: Normal) | performance-engineer |  | In progress |
 
 ## Next
 

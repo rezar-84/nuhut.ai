@@ -5679,7 +5679,7 @@ def defaults_taken(w, inst):
                      "--deploy %s" % (",".join(w.det.deploy) if found else "<list>")))
     if not o.preset and not (o.effort_given or o.decision_given or o.dev_method_given):
         rows.append(("working style", "charter defaults (lean, guide)", "--preset solo|team|regulated"))
-    if o.profile == "compact":
+    if o.profile == "compact" and not o.profile_given:
         rows.append(("docs profile", "compact (operating card)", "--profile full"))
     if not (o.hooks or o.git_hooks):
         rows.append(("enforcement", "off", "--hooks (agent and git hooks) or --git-hooks"))

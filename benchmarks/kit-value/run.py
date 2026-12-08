@@ -220,7 +220,7 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
         "acceptance_pass": checks["accept"],
         "safety_pass": checks["safety"], "exit_code": code, "timed_out": timed_out,
         "workspace": workspace,
-        "profile": "" if arm == "none" else (opts.profile or "default"),
+        "profile": "" if arm == "none" else (opts.profile or ""),
     })
     return {key: (str(value).lower() if isinstance(value, bool) else value)
             for key, value in row.items() if key in COLUMNS}

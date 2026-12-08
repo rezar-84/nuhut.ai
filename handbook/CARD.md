@@ -1,4 +1,4 @@
-# Operating card — {{PROJECT_NAME}}
+# Operating card — nuhut.ai
 
 The whole standard, compressed. This replaces reading
 [`process/02-role-reviews.md`](process/02-role-reviews.md),
