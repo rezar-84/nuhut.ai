@@ -3554,13 +3554,13 @@ def test_arrow_keys():
     d = fixture("next")
     code, log = drive([d, "ARX"], [
         ("How do you want to set this up?", down + down),
-        ("Default effort mode", up),                      # Normal -> Lean
+        ("Default effort mode", down),                    # Lean -> Normal
         ("Are direct commits to", "y"),
         ("Quit without writing", "n"),
     ], mode=None, plain=False)
     charter = read(d, "docs/project/charter.md")
     check("arrows: every-question mode reached the process section", code == 0
-          and "| **Default effort mode** | Lean |" in charter, log[-600:])
+          and "| **Default effort mode** | Normal |" in charter, log[-600:])
     check("arrows: y answers a yes/no at once", "| **Direct commits to it** | allowed" in charter
           or "Direct commits to it  Yes" in log, log[-2500:])
     shutil.rmtree(d, ignore_errors=True)
@@ -5286,7 +5286,7 @@ def test_finish():
     print("finish: evidence, waivers, drafted entry, Tier 1 parks; guard; baseline; record repairs")
     d = tempfile.mkdtemp(prefix="sdlc-finish-")
     subprocess.call(["git", "init", "-q", d])
-    run([d, "FIN", "-y"])
+    run([d, "FIN", "-y", "--effort-mode", "normal"])
     script = os.path.join(d, ".ai-sdlc", "bin", "sdlc.py")
     git = ["git", "-c", "user.email=t@t", "-c", "user.name=tester"]
 
@@ -5526,7 +5526,7 @@ def test_finish_evidence_binding():
     print("finish: verify evidence binds to the item's newest code commit; waivers need an approver")
     d = tempfile.mkdtemp(prefix="sdlc-evb-")
     subprocess.call(["git", "init", "-q", "-b", "main", d])
-    run([d, "EVB", "-y"])
+    run([d, "EVB", "-y", "--effort-mode", "normal"])
     for key, value in (("user.name", "tester"), ("user.email", "t@t"), ("commit.gpgsign", "false")):
         subprocess.call(["git", "config", key, value], cwd=d)
     script = os.path.join(d, ".ai-sdlc", "bin", "sdlc.py")
