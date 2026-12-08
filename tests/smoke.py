@@ -655,8 +655,10 @@ def test_profiles():
 
     # An upgrade must find a compact install, and must not silently make it full.
     code, out = run([d, "CMP", "--upgrade"])
-    check("compact installs can be upgraded", code == 0 and "nothing to upgrade" not in out,
-          out[-300:])
+    check("compact installs can be upgraded", code == 0 and "nothing to upgrade" not in out
+          and "Already up to date" in out, out[-400:])
+    check("upgrade preserves the compact note on CARD.md",
+          "compact profile" in read(d, "docs/CARD.md"))
     check("upgrade does not restore the omitted documents",
           not [f for f in os.listdir(os.path.join(d, "docs", "process"))
                if f[:2].isdigit()] if os.path.isdir(os.path.join(d, "docs", "process"))
@@ -3250,7 +3252,7 @@ def test_epics():
 def test_decision_and_stack():
     print("decision style and stack evaluation")
     d = tempfile.mkdtemp(prefix="sdlc-decision-")
-    code, out = run([d, "DEC", "-y"])
+    code, out = run([d, "DEC", "-y", "--profile", "full"])
     check("default install exits 0", code == 0, out[-300:])
     check("the style defaults to guide in the profile",
           json.loads(read(d, ".ai-sdlc/profile.json")).get("decision_style") == "guide")
@@ -4523,7 +4525,7 @@ def test_specs():
     d = tempfile.mkdtemp(prefix="sdlc-specs-")
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
     subprocess.call(["git", "init", "-q", d])
-    code, out = run([d, "SPX", "-y"])
+    code, out = run([d, "SPX", "-y", "--profile", "full"])
     check("installs with the spec templates and process doc", code == 0
           and os.path.isfile(os.path.join(d, "docs", "templates", "spec-change.md"))
           and os.path.isfile(os.path.join(d, "docs", "process", "15-specs.md"))

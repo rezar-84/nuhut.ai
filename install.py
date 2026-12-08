@@ -3008,7 +3008,10 @@ def managed_source_texts(target, docs, ctx, profile="full", shared_skills=False)
     planned = {}
     for name in ("README.md", "CARD.md"):
         src = SRC / "template" / "docs" / name
-        planned[(Path(docs) / name).as_posix()] = substitute(src.read_text(encoding="utf-8"), ctx)
+        text = substitute(src.read_text(encoding="utf-8"), ctx)
+        if profile == "compact" and name == "CARD.md":
+            text += Installer.COMPACT_NOTE
+        planned[(Path(docs) / name).as_posix()] = text
     for sub in ("process", "roles", "templates"):
         base = SRC / "template" / "docs" / sub
         for src in sorted(base.rglob("*")):
