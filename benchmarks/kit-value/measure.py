@@ -133,7 +133,9 @@ def _extract_cost(result, used):
             out_toks = int(used.get("output_tokens") or 0)
             if not (in_toks or out_toks) and isinstance(stats, dict):
                 for mdata in (stats.get("models") or {}).values():
-                    toks = (mdata or {}).get("tokens") or {}
+                    toks = (mdata or {}).get("tokens") if isinstance(mdata, dict) else None
+                    if not isinstance(toks, dict):
+                        continue
                     in_toks += int(toks.get("prompt") or 0)
                     out_toks += int(toks.get("candidates") or 0)
             return round((in_toks * r_in + out_toks * r_out) / 1e6, 6)

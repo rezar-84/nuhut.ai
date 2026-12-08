@@ -148,8 +148,9 @@ def parse_worktree_scripts(raw):
 
 
 def _trusted_charter_text(project, rt=None):
-    """Read the charter from the default branch (trusted_text) so a feature branch or
-    uncommitted working-tree edit cannot plant shell commands into Worktree scripts."""
+    """Read the charter strictly from the default branch (trusted_text) so a feature branch
+    or working-tree edit cannot plant shell commands into Worktree scripts. In a git repo
+    with commits, refuses to execute scripts when only a working-tree charter is available."""
     if rt is None:
         rt = sys.modules.get("sdlc")
         if rt is None:
@@ -158,12 +159,17 @@ def _trusted_charter_text(project, rt=None):
                     rt = mod
                     break
     charter_path = getattr(project, "charter_path", None)
+    has_commits = bool(
+        hasattr(project, "git") and project.git("rev-parse", "--verify", "--quiet", "HEAD").strip()
+    )
     if rt is not None and hasattr(rt, "trusted_text") and charter_path:
         try:
-            text, _ = rt.trusted_text(project, charter_path)
-            return text or ""
-        except Exception:
-            pass
+            text, source = rt.trusted_text(project, charter_path)
+        except (IOError, OSError, ValueError, RuntimeError):
+            return ""
+        if source == "working-tree" and has_commits:
+            return ""
+        return text or ""
     if hasattr(project, "git") and charter_path:
         rel = str(charter_path).replace(os.sep, "/")
         for cand in ("refs/remotes/origin/main", "refs/remotes/origin/master",
@@ -172,6 +178,8 @@ def _trusted_charter_text(project, rt=None):
                 out = project.git("show", "%s:./%s" % (cand, rel))
                 if out:
                     return out
+        if has_commits:
+            return ""
     return getattr(project, "charter", "") or ""
 
 

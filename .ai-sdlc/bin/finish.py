@@ -1204,7 +1204,10 @@ def finish(rt, project, item, waive_by=None, reason=None, dry_run=False, today=N
                                               "refs/nuhut/claims/%s" % item).strip():
                 has_synced = True
             if has_synced:
-                claims_mod.release(project, item, sync_refs=True)
+                _, rel_err = claims_mod.release(project, item, sync_refs=True)
+                if rel_err:
+                    out.append("claim    remote lease release failed (%s); releasing local claim only" % rel_err)
+                    claims_mod.release(project, item)
             else:
                 claims_mod.release(project, item)
         except EXPECTED_HELPER_ERRORS:

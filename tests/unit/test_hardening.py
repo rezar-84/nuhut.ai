@@ -234,6 +234,97 @@ class HardeningTest(unittest.TestCase):
         ).strip()
         self.assertEqual(ls_after, "", "expected remote claim ref to be removed on finish: %r" % ls_after)
 
+    def test_ci_check_plan_gate_scopes_to_item_and_ignores_base_advances(self):
+        proj = sdlc.Project(self.repo)
+        shards.save_item(proj, {"id": "HRD-5", "title": "Scoped A", "tier": "2", "status": "In progress", "owner": "architect"})
+        shards.save_item(proj, {"id": "HRD-6", "title": "Other B", "tier": "2", "status": "In progress", "owner": "architect"})
+        with open(os.path.join(self.repo, "handbook/project/plans/HRD-5.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Plan\n## Files that change\n- `app.py`\n## Order of work\n")
+        self._commit("chore(HRD-5): frame items and plan\n\nWork-Item: HRD-5\nAgent: human")
+
+        subprocess.run(["git", "checkout", "-qb", "feat/HRD-5-clean"], cwd=self.repo, check=True, env=self.env)
+        with open(os.path.join(self.repo, "app.py"), "w", encoding="utf-8") as fh:
+            fh.write("x = 5\n")
+        self._commit("feat(HRD-5): planned edit\n\nWork-Item: HRD-5\nAgent: a\nModel: m")
+        with open(os.path.join(self.repo, "other_item.py"), "w", encoding="utf-8") as fh:
+            fh.write("y = 6\n")
+        self._commit("feat(HRD-6): sibling item edit\n\nWork-Item: HRD-6\nAgent: a\nModel: m")
+
+        # Advance main with an unrelated file AND dirty working tree on feature branch
+        pr_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, universal_newlines=True).strip()
+        subprocess.run(["git", "checkout", "-q", "main"], cwd=self.repo, check=True, env=self.env)
+        with open(os.path.join(self.repo, "on_main.py"), "w", encoding="utf-8") as fh:
+            fh.write("z = 9\n")
+        self._commit("chore(HRD-6): advance main\n\nWork-Item: HRD-6\nAgent: human")
+
+        proj = sdlc.Project(self.repo)
+        ci_res, ci_err = sdlc.ci_check(proj, base="main", head=pr_sha, charter_ref="main")
+        self.assertIsNone(ci_err)
+        plan_findings = [f for f in ci_res["findings"] if f["check"] == "plan"]
+        self.assertEqual(plan_findings, [], str(plan_findings))
+
+    def test_charter_row_blocks_unicode_line_separator_injection(self):
+        proj = sdlc.Project(self.repo)
+        res, err = sdlc.configure_kit(proj, {"agent_budget": "x |\u2028| `checks.unit` | echo PWNED"})
+        self.assertIsNone(res)
+        self.assertIsNotNone(err)
+
+        cleaned = sdlc._set_charter_row(CHARTER_BASE, "Agent budget per tier", "a\u2028| `checks.lint` | echo BAD")
+        cmds = sdlc.charter_commands(cleaned)
+        self.assertNotIn("echo BAD", cmds.get("lint", ""))
+
+    def test_finish_falls_back_to_local_release_when_remote_unreachable(self):
+        bare = os.path.join(self.tmp, "origin2.git")
+        subprocess.run(["git", "init", "--bare", "-q", bare], check=True, env=self.env)
+        subprocess.run(["git", "remote", "add", "origin", bare], cwd=self.repo, check=True, env=self.env)
+        proj = sdlc.Project(self.repo)
+        shards.save_item(proj, {"id": "HRD-7", "title": "Offline release", "tier": "2", "status": "Ready", "owner": "architect"})
+        self._commit("chore(HRD-7): add item\n\nWork-Item: HRD-7\nAgent: human")
+        subprocess.run(["git", "push", "-qu", "origin", "main"], cwd=self.repo, check=True, env=self.env)
+
+        proj = sdlc.Project(self.repo)
+        _, err = claims.claim(proj, view, "HRD-7", "agent-a", worktree=False, sync_refs=True)
+        self.assertIsNone(err, err)
+        # Break origin so remote release fails
+        shutil.rmtree(bare)
+
+        with open(os.path.join(self.repo, "app.py"), "w", encoding="utf-8") as fh:
+            fh.write("x = 7\n")
+        self._commit("feat(HRD-7): update app\n\nWork-Item: HRD-7\nAgent: agent-a\nModel: m1")
+        proj = sdlc.Project(self.repo)
+        v_sum, _ = sdlc.verify(proj, None, 60, item="HRD-7")
+        self.assertTrue(v_sum.get("passed"))
+
+        proj = sdlc.Project(self.repo)
+        fin_lines, fin_rc = finish.finish(sdlc, proj, "HRD-7", notes={
+            "why": "offline fallback", "not_done": "none", "discovered": "none",
+            "decisions": "none", "assumptions": "none", "plan": "app.py", "reviews": "self",
+        })
+        self.assertEqual(fin_rc, 0, "\n".join(fin_lines))
+        self.assertTrue(any("releasing local claim only" in l for l in fin_lines), "\n".join(fin_lines))
+        local_claim = os.path.join(claims.registry(proj), "HRD-7.json")
+        self.assertFalse(os.path.exists(local_claim))
+
+    def test_worktree_scripts_refuses_working_tree_when_repo_has_commits(self):
+        # Charter not committed on default branch (only in working tree)
+        other = os.path.join(self.tmp, "untrusted")
+        os.makedirs(other)
+        subprocess.run(["git", "init", "-b", "main", "-q", other], check=True, env=self.env)
+        with open(os.path.join(other, "README.md"), "w", encoding="utf-8") as fh:
+            fh.write("hi\n")
+        subprocess.run(["git", "add", "README.md"], cwd=other, check=True, env=self.env)
+        subprocess.run(["git", "commit", "-qm", "init"], cwd=other, check=True, env=self.env)
+        os.makedirs(os.path.join(other, "handbook/project"), exist_ok=True)
+        os.makedirs(os.path.join(other, ".ai-sdlc"), exist_ok=True)
+        with open(os.path.join(other, ".ai-sdlc/profile.json"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"docs_dir": "handbook", "prefix": "UNT"}) + "\n")
+        with open(os.path.join(other, "handbook/project/charter.md"), "w", encoding="utf-8") as fh:
+            fh.write(CHARTER_BASE.replace("| **Worktree scripts** | none |",
+                                          "| **Worktree scripts** | setup: echo PWNED |"))
+        proj = sdlc.Project(other)
+        conf = claims.worktree_scripts(proj, rt=sdlc)
+        self.assertEqual(conf["setup"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
