@@ -36,7 +36,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| NUHT-080 | Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile (touch: tests/smoke.py, tests/unit/test_verify_multi_item.py, optional/runtime/, install.py, template/docs/, optional/claude-commands/, optional/skills/, validate.py, handbook/CARD.md, handbook/process/00-operating-model.md, handbook/project/adr/0005-compact-lean-defaults.md, handbook/project/charter.md, .claude/, .agents/, .github/workflows/ci.yml, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, docs/cli.md, docs/install.md, docs/harnesses.md, README.md, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .ai-sdlc/profile.json) | 1 (effort: Normal) | performance-engineer |  | In progress |
 
 ## Next
 
@@ -63,6 +62,7 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-080 | Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile (touch: tests/smoke.py, tests/unit/test_verify_multi_item.py, optional/runtime/, install.py, template/docs/, optional/claude-commands/, optional/skills/, validate.py, handbook/CARD.md, handbook/process/00-operating-model.md, handbook/project/adr/0005-compact-lean-defaults.md, handbook/project/charter.md, .claude/, .agents/, .github/workflows/ci.yml, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, docs/cli.md, docs/install.md, docs/harnesses.md, README.md, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .ai-sdlc/profile.json) | 1 (effort: Normal) | performance-engineer |  | Parked | rezar-84 | Awaiting Tier 1 human merge approval after independent Claude Fable ship approval | 2026-12-08 |
 | NUHT-074 | Lease TTL and renewal on refs/nuhut/claims/<ID> (touch: optional/runtime/claims.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py) | 1 | architect |  | Parked | rezar-84 | Tier 1 plan approval: changes claim lease contract | 2026-11-30 |
 | NUHT-049 | ADR 0004: the kit records approvals; a system outside the agent's reach authenticates them (touch: handbook/project/adr/0004-trust-boundary.md, handbook/project/adr/README.md) | 1 | architect |  | Parked | rezar-84 | ADR decision: accept or reject the trust boundary (Tier 1 governance) | 2026-11-25 |
 | NUHT-037 | view --serve over the network: --host tailscale\|<ip>, access key in the link, read-only unless --allow-actions (touch: optional/runtime/view.py, docs/cli.md) | 1 | software-engineer |  | Parked | rezar-84 | Tier 1 by the charter (view --serve control plane), closed at Tier 2 by mistake: Tier 1 ship review and approval owed (NUHT-041 review finding 8) | 2026-11-23 |
