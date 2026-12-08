@@ -1192,17 +1192,21 @@ def finish(rt, project, item, waive_by=None, reason=None, dry_run=False, today=N
             out.append("locks    unlocked reproducing test(s): %s" % ", ".join(unlocked))
         try:
             claims_mod = rt.runtime_module("claims")
-            local_claim_path = os.path.join(claims_mod.registry(project), item + ".json")
             has_synced = False
-            if os.path.isfile(local_claim_path):
-                try:
-                    has_synced = bool(json.loads(rt.read(local_claim_path)).get("synced"))
-                except ValueError:
-                    pass
+            if hasattr(claims_mod, "registry"):
+                local_claim_path = os.path.join(claims_mod.registry(project), item + ".json")
+                if os.path.isfile(local_claim_path):
+                    try:
+                        has_synced = bool(json.loads(rt.read(local_claim_path)).get("synced"))
+                    except ValueError:
+                        pass
             if not has_synced and project.git("rev-parse", "--verify", "--quiet",
                                               "refs/nuhut/claims/%s" % item).strip():
                 has_synced = True
-            claims_mod.release(project, item, sync_refs=has_synced)
+            if has_synced:
+                claims_mod.release(project, item, sync_refs=True)
+            else:
+                claims_mod.release(project, item)
         except EXPECTED_HELPER_ERRORS:
             pass                         # no registry or an unreadable claim: nothing to release
         except Exception as exc:         # noqa: BLE001 -- reported, not swallowed

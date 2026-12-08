@@ -18,7 +18,7 @@
     ".ai-sdlc/bin/detect.py": "5aa045592043eab9c079ce6417fcd0309db685f65350fc12176d554a1e2b3ea6",
     ".ai-sdlc/bin/dispatch.py": "305cbd076aa80da3b323e655b57d49cc284b2d6f1ee1270d9c778d30d5d2735b",
     ".ai-sdlc/bin/ext.py": "d1b58e5f2493b88d4d4a884f5d7b0e3292f215da10e6650a14418fb250782bdc",
-    ".ai-sdlc/bin/finish.py": "c7c8706f6ba52ba0e35edf434abecf7e10756c9446d43de4be04c6e7ca694b30",
+    ".ai-sdlc/bin/finish.py": "98711f69e42936bed7a44a636b8b43fca73b4cadb314bca6d294b6c9554398c4",
     ".ai-sdlc/bin/hooks.py": "17bfb9447c11e35b3b475ac6ea5b0b06d9a8180f636229ed90dd7d97fd1a5559",
     ".ai-sdlc/bin/lens.py": "03a79d72ad2e188ff0d25e01f1b9161ac9bbe5ac7a74b1b86afae777a5acf3d3",
     ".ai-sdlc/bin/mcp_server.py": "eece92282647dfe3a423f96a2694c9cd5de9b19161e2f79463464b479ad6e449",
