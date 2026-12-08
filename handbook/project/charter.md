@@ -52,7 +52,7 @@ last-reviewed: 2026-11-13
 | `checks.lint` | `python3 validate.py` |
 | `checks.typecheck` | absent — pure Python 3.8+ stdlib without third-party typechecker |
 | `checks.unit` | `python3 optional/runtime/sdlc.py --selftest && python3 -m unittest discover -s tests/unit` |
-| `checks.integration` | `python3 tests/smoke.py` |
+| `checks.integration` | `python3 tests/run.py --jobs 4` |
 | `checks.contract` | absent — CLI/JSON contracts are verified inside `validate.py` and `tests/smoke.py` |
 | `checks.build` | `python3 tools/build_view.py --check` |
 | `checks.scan` | absent — zero third-party dependencies to scan |

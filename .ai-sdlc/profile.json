@@ -12,7 +12,7 @@
     "eval": "",
     "format": "",
     "infra": "",
-    "integration": "python3 tests/smoke.py",
+    "integration": "python3 tests/run.py --jobs 4",
     "lint": "python3 validate.py",
     "mutation": "",
     "perf": "",

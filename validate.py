@@ -360,6 +360,8 @@ def single_viewer(errors):
 # the template files, so a document that grows past its tier's budget fails here.
 AGENTS_MAX_WORDS = 1200
 TIER_BUDGETS = {"3": 1500, "2": 5500, "1": 22000}
+SKILL_MAX_WORDS = 800
+SKILLS_TOTAL_BUDGET = 15000
 DEFAULT_ROLES = ("product-manager", "architect", "security", "qa")
 
 
@@ -419,6 +421,18 @@ def reading_budget(errors):
     if abs(actual - stated) > 0.1 * actual:
         errors.append("AGENTS.md says the docs tree is ~%s tokens; it measures ~%d. "
                       "Update the figure." % (m.group(1), round(actual, -2)))
+    skill_paths = (sorted((ROOT / "optional" / "claude-commands").glob("*.md"))
+                   + sorted((ROOT / "optional" / "skills").glob("*/SKILL.md")))
+    skill_total = 0
+    for sp in skill_paths:
+        n = len(sp.read_text(encoding="utf-8").split())
+        skill_total += n
+        if n > SKILL_MAX_WORDS:
+            errors.append("%s is %d words; skill/command ceiling is %d" % (
+                sp.relative_to(ROOT), n, SKILL_MAX_WORDS))
+    if skill_total > SKILLS_TOTAL_BUDGET:
+        errors.append("skills and commands total %d words; budget is %d" % (
+            skill_total, SKILLS_TOTAL_BUDGET))
 
 
 def print_reading_lists():
@@ -427,6 +441,12 @@ def print_reading_lists():
                                                  TIER_BUDGETS[tier]))
         for label, n in items:
             print("  %6d  %s" % (n, label))
+    skill_paths = (sorted((ROOT / "optional" / "claude-commands").glob("*.md"))
+                   + sorted((ROOT / "optional" / "skills").glob("*/SKILL.md")))
+    skill_counts = [(str(sp.relative_to(ROOT)), len(sp.read_text(encoding="utf-8").split()))
+                    for sp in skill_paths]
+    print("Skills & commands: %d words across %d files (budget %d; max %d/file)" % (
+        sum(n for _, n in skill_counts), len(skill_counts), SKILLS_TOTAL_BUDGET, SKILL_MAX_WORDS))
 
 
 def no_private_leaks(errors):

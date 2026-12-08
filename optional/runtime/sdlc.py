@@ -1480,6 +1480,20 @@ def evidence_dir(project, suffix=""):
     return path
 
 
+def _parse_verify_items(raw_item):
+    """Normalise --item (string, comma-separated list, or list of strings) into unique IDs."""
+    if not raw_item:
+        return []
+    raw_list = raw_item if isinstance(raw_item, (list, tuple)) else [raw_item]
+    out = []
+    for entry in raw_list:
+        for part in str(entry or "").split(","):
+            iid = part.strip()
+            if iid and iid not in out:
+                out.append(iid)
+    return out
+
+
 def verify(project, selected, timeout, parallel=False, item=None, fast=None):
     charter = charter_commands(project.charter)
     recorded = project.profile.get("commands") or {}
@@ -1558,20 +1572,28 @@ def verify(project, selected, timeout, parallel=False, item=None, fast=None):
         "passed": passed,
         "stages": results,
     }
+    items = _parse_verify_items(item)
     if fast and not selected:
         summary["mode"] = "fast"
-    if item:
-        summary["item"] = item
+    if len(items) == 1:
+        summary["item"] = items[0]
+    elif len(items) > 1:
+        summary["item"] = items[0]
+        summary["items"] = items
     with open(os.path.join(folder, "summary.json"), "w", encoding="utf-8") as handle:
         json.dump(summary, handle, indent=2)
-    ledger_append(project, [{
+    base_rows = [{
         "time": summary["generated"], "commit": head, "dirty": dirty, "stage": e["stage"],
         "command": e["command"], "exit_code": e.get("exit_code"), "result": e["result"],
         "output_sha256": e.get("log_sha256", ""), "run": os.path.basename(folder),
-        **({"item": item} if item else {}),
         **({"selected": sorted(selected)} if selected else {}),
         **({"mode": "fast"} if fast and not selected else {})}
-        for e in results if "exit_code" in e])
+        for e in results if "exit_code" in e]
+    if items:
+        for iid in items:
+            ledger_append(project, [dict(row, item=iid) for row in base_rows])
+    else:
+        ledger_append(project, base_rows)
     text = summary_markdown(summary, os.path.relpath(folder, project.root))
     with open(os.path.join(folder, "summary.md"), "w", encoding="utf-8") as handle:
         handle.write(text)
@@ -6587,16 +6609,18 @@ def _cmd_verify(project, opts, parser):
         sys.stderr.write("no charter at %s: nothing says which commands to run\n"
                          % project.charter_path)
         return 2
+    items = _parse_verify_items(opts.item)
     fast = []
-    if opts.item and not selected and not getattr(opts, "full", False) and \
-            item_tier(project, opts.item) in ("2", "3"):
+    if items and not selected and not getattr(opts, "full", False) and \
+            all(item_tier(project, iid) in ("2", "3") for iid in items):
         fast = verify_fast_stages(project)[0]
     summary, text = verify(project, selected, opts.timeout, parallel=getattr(opts, "parallel", False),
-                           item=opts.item, fast=fast)
+                           item=items or None, fast=fast)
     if fast and not getattr(opts, "json", False):
+        item_flag = ",".join(items)
         text += ("\nFast verify (charter: Verify at finish): ran %s only. The other stages run "
                  "where CI runs them, and stop a merge only if the host requires that job; "
-                 "`verify --item %s --full` runs them here.\n" % (", ".join(fast), opts.item))
+                 "`verify --item %s --full` runs them here.\n" % (", ".join(fast), item_flag))
     if getattr(opts, "json", False):
         print(json.dumps(summary, indent=2))
     else:
@@ -6891,7 +6915,9 @@ def build_parser():
     ver.add_argument("--timeout", type=int, default=1800, help="seconds per stage")
     ver.add_argument("--parallel", "-j", action="store_true",
                      help="run independent verification stages concurrently")
-    ver.add_argument("--item", help="the work item this run verifies; the ledger rows name it")
+    ver.add_argument("--item", action="append",
+                     help="work item(s) this run verifies (comma-separated or repeated); "
+                          "ledger rows name each item")
     ver.add_argument("--full", action="store_true", help="with --item: run every stage even "
                      "when the charter's Verify at finish row is fast")
     ver.add_argument("--json", action="store_true", help="print verification summary as JSON")

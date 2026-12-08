@@ -33,6 +33,9 @@ sys.path.insert(0, ROOT)
 import install as installer
 
 failures = []
+# Timing-sensitive tests run serially after parallel workers in tests/run.py --jobs N
+# so CPU contention cannot cause warm-cache timing flakes.
+SERIAL = {"test_json_and_doctor_cache"}
 
 
 def run(args, cwd=ROOT):
@@ -323,7 +326,7 @@ def test_gitignore_options():
 def test_managed_upgrade():
     print("managed upgrade")
     d = tempfile.mkdtemp(prefix="sdlc-upgrade-")
-    run([d, "ACME", "-y"])
+    run([d, "ACME", "-y", "--profile", "full"])
     manifest_path = os.path.join(d, ".ai-sdlc", "manifest.json")
     manifest = json.loads(read(d, ".ai-sdlc/manifest.json"))
 
@@ -632,8 +635,10 @@ def test_harness_wiring():
 def test_profiles():
     print("documentation profiles")
     d = tempfile.mkdtemp(prefix="sdlc-profile-compact-")
-    code, out = run([d, "CMP", "-y", "--profile", "compact"])
+    code, out = run([d, "CMP", "-y"])
     check("exit 0", code == 0, out[-300:])
+    check("compact is the default", not os.path.exists(
+        os.path.join(d, "docs", "process", "00-operating-model.md")), out[-300:])
     check("the card is installed", "Operating card" in read(d, "docs/CARD.md"))
     check("numbered process documents are omitted",
           not os.path.exists(os.path.join(d, "docs", "process")) or
@@ -659,8 +664,8 @@ def test_profiles():
     shutil.rmtree(d, ignore_errors=True)
 
     d = tempfile.mkdtemp(prefix="sdlc-profile-full-")
-    code, out = run([d, "FUL", "-y"])
-    check("full is the default", os.path.exists(
+    code, out = run([d, "FUL", "-y", "--profile", "full"])
+    check("full installs the numbered process handbook", os.path.exists(
         os.path.join(d, "docs", "process", "00-operating-model.md")), out[-300:])
     check("full installs the card too", os.path.exists(os.path.join(d, "docs", "CARD.md")))
     check("full card carries no compact note",
@@ -2623,7 +2628,7 @@ def test_profile():
     check("profile records the kit version",
           profile.get("kit_version") == installer.VERSION, str(profile.get("kit_version")))
     check("profile uses safe mode defaults",
-          profile.get("schema") == 2 and profile.get("effort_mode") == "normal" and
+          profile.get("schema") == 2 and profile.get("effort_mode") == "lean" and
           profile.get("acquisition_profile") == "standard", str(profile))
     check("every fact is present and boolean",
           sorted(profile.get("facts", {})) == sorted(installer.FACT_IDS) and
@@ -3183,7 +3188,7 @@ def test_review_fixes():
 def test_epics():
     print("epics: opt-in development method")
     d = tempfile.mkdtemp(prefix="sdlc-epic-default-")
-    code, out = run([d, "EPC", "-y", "--create"])
+    code, out = run([d, "EPC", "-y", "--create", "--profile", "full"])
     check("default install exits 0", code == 0, out[-300:])
     check("the method defaults to item in the profile",
           json.loads(read(d, ".ai-sdlc/profile.json")).get("dev_method") == "item")
@@ -3449,7 +3454,7 @@ def test_setup_paths():
     m = re.search(r"(\d+) new files\.", log)
     added = re.search(r"Done: (\d+) added", log)
     check("files: the preview lists the paths", code == 0 and "Files that would be written" in log
-          and "docs/process/" in log, log[-800:])
+          and "docs/CARD.md" in log, log[-800:])
     pointers = len(re.findall(r"  add +\S+ \(pointer to AGENTS\.md\)", log))   # not in "added"
     check("files: the preview count is what was written",
           m and added and int(m.group(1)) == int(added.group(1)) + pointers,
@@ -4615,7 +4620,7 @@ def test_repair_and_uninstall():
     print("repair and uninstall")
     d = tempfile.mkdtemp(prefix="sdlc-uninstall-")
     subprocess.call(["git", "init", "-q"], cwd=d)
-    run([d, "UNI", "-y", "--hooks", "--git-hooks", "all", "--harness", "claude,gemini,cursor"])
+    run([d, "UNI", "-y", "--profile", "full", "--hooks", "--git-hooks", "all", "--harness", "claude,gemini,cursor"])
     settings_rel = ".claude/settings.json"
     settings = json.loads(read(d, settings_rel))
     settings["permissions"] = {"allow": ["Bash(ls)"]}

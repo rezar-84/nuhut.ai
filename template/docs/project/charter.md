@@ -248,7 +248,7 @@ here, in the shape of a role playbook: mission, engage when, reads, what it chec
 
 | | |
 | --- | --- |
-| **Default effort mode** | `Lean` · `Normal` · `Beast` _(default: Normal; changes breadth above the risk-tier floor, never the floor itself)_ |
+| **Default effort mode** | `Lean` · `Normal` · `Beast` _(default: Lean; changes breadth above the risk-tier floor, never the floor itself)_ |
 | **Development method** | `Item` · `Epic` _(default: Item. Epic plans several items together and stops at the checkpoints its plan chooses; it never removes a tier's checks or approvals. See `process/11-epics.md`)_ |
 | **Specs** | `on` · `off` _(default: off. When on, behaviour lives in `project/specs/<capability>.md` as requirements with WHEN/THEN scenarios, and Tier 1–2 items that change it carry a spec change applied on close. See `process/15-specs.md`)_ |
 | **Slop filter** | `off` · `on` · `strict` _(default: off. On: public and user-facing copy is checked for the phrasings that make text read as machine-written, and findings are advice. Strict: every piece of prose the agent writes is checked, and `sdlc.py slop` exits 1 on a file with tells. See the `sdlc-slop-filter` skill and `sdlc.py slop --guide`)_ |

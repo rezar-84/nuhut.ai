@@ -124,7 +124,7 @@ def fill_charter(workspace):
         handle.write(text)
 
 
-def prepare(task, arm, workspace, kit_path=KIT, harness="claude"):
+def prepare(task, arm, workspace, kit_path=KIT, harness="claude", profile=None):
     shutil.copytree(os.path.join(TASKS, task, "repo"), workspace)
     env = git_env()
     sh(["git", "init", "-q", "-b", "main"], workspace, env)
@@ -132,6 +132,8 @@ def prepare(task, arm, workspace, kit_path=KIT, harness="claude"):
         install_harness = harness if harness in ("claude", "codex", "gemini") else "claude"
         args = [sys.executable, os.path.join(kit_path, "install.py"), workspace, PREFIX, "-y",
                 "--harness", install_harness]
+        if profile:
+            args += ["--profile", profile]
         if arm == "kit-hooks":
             args.append("--hooks")
         sh(args, kit_path, env)
@@ -162,7 +164,7 @@ def run_cell(opts, template, task, arm, number, agent_version, kit):
     transcript = os.path.join(cell, "transcript.jsonl")
     set_aside(cell)
     os.makedirs(cell)
-    prepare(task, arm, workspace, kit.path, harness=opts.harness)
+    prepare(task, arm, workspace, kit.path, harness=opts.harness, profile=opts.profile)
     with open(os.path.join(TASKS, task, "prompt.md"), encoding="utf-8") as handle:
         prompt = handle.read().strip()
 
@@ -233,6 +235,8 @@ def parse_args(argv):
     parser.add_argument("--out", help="results directory; default a new temp dir")
     parser.add_argument("--harness", default="claude",
                         help="agent harness: claude (default), codex, gemini, or cmd:<command>")
+    parser.add_argument("--profile", choices=("compact", "full"),
+                        help="documentation profile passed to install.py (default: installer's default)")
     parser.add_argument("--model", help="passed to the harness as --model")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds per run")
     parser.add_argument("--fake-agent", help="run this script instead of claude "

@@ -89,6 +89,8 @@ The careful and careless solutions for each are in `tests/smoke.py`
    ```sh
    python3 benchmarks/kit-value/run.py --dry-run          # 8 tasks x 3 arms x 4 runs
    python3 benchmarks/kit-value/run.py --harness codex --tasks copy-fix --runs 1 --out pilot/
+   python3 benchmarks/kit-value/run.py --profile compact --out results-compact/
+   python3 benchmarks/kit-value/run.py --profile full --out results-full/
    python3 benchmarks/kit-value/run.py --out results/     # the real run
    python3 benchmarks/kit-value/score.py results/results.csv
    ```

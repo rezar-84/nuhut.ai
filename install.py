@@ -653,7 +653,7 @@ Enforcement  (off unless asked for)
 
 What gets installed
   --deploy <list>        platform checklists, e.g. vercel,cloudflare-edge (or none)
-  --profile <name>       full (default) | compact -- shorter docs for small models
+  --profile <name>       compact (default) | full -- full adds the numbered process/ handbook
   --no-skills            no skills in .claude/skills/
   --scaffold-tests, --scaffold-ci github|gitlab|bitbucket|gitea|generic   test plan, CI
   --gitignore-tools | --git-exclude    keep .ai-sdlc/ out of git (shared | local only)
@@ -751,7 +751,7 @@ USAGE_FULL = """usage: install.sh <target-project-dir> [PREFIX] [options]
   --independent-review <none|tier1|tier1-2>
                      when a review from a different model family is required: tier1
                      (default), tier1-2, or none (single-agent / token-saving setup).
-  --profile <name>   full (default) or compact. compact installs the operating card,
+  --profile <name>   compact (default) or full. compact installs the operating card,
                      roles, templates and project records but omits the numbered
                      process/ documents: the same rules from one source, about 8k of
                      reading for a Tier 2 change instead of 22k. For a small context
@@ -842,12 +842,12 @@ class Options(object):
         self.gitignore_tools = False
         self.git_exclude = False
         self.harnesses = None   # None: not given; [] : only native harnesses named
-        self.profile = "full"
+        self.profile = "compact"
         self.profile_given = False
         self.mode = None            # None: ask; "quick", "custom" or "full"
         self.sections = None        # --sections: the section ids to ask, or None
         self.plain = False
-        self.effort_mode = "normal"
+        self.effort_mode = "lean"
         self.acquisition_profile = "standard"
         self.deploy = None          # None: not given; []: explicitly none
         self.adopt = False
@@ -2401,8 +2401,8 @@ def equivalent_command(w):
                 parts += [flag, chosen[field]]
     if selected_acquisition(w) == "Advanced":
         parts += ["--acquisition-profile", "advanced"]
-    if o.profile == "compact":
-        parts += ["--profile", "compact"]
+    if o.profile == "full":
+        parts += ["--profile", "full"]
     if not o.want_skills or a.get("skills_pick") == []:
         parts.append("--no-skills")
     if o.hooks:
