@@ -4,6 +4,17 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.3.0 — 2026-12-08
+
+- chore(NUHT-078,NUHT-079): commit Tier 1 verification ledgers, independent Claude Fable ship reviews, and close NUHT-078
+- fix(NUHT-079): intersect ci-check plan gate with net diff and harden _set_check_row line breaks
+- fix(NUHT-079): check committed default-branch refs in worktree_scripts before refusing working-tree fallback
+- fix(NUHT-079): scope ci-check plan gate to item commits, block Unicode row injection, fallback local claim release, tighten worktree_scripts default-branch trust, and raise NUHT-079 to Tier 1
+- chore(NUHT-079): close NUHT-079 records, rendered views, and verification ledger
+- fix(NUHT-079): guard claims.registry lookup for minimal claim release mocks
+- feat(NUHT-079): debloat routing, speed up fast verify, enforce plan-check, guard Commands rows, fix design review, duplicate-ID merge guard, and synced lease release
+- fix(NUHT-078): close worktree_scripts RCE, sync .ai-sdlc/bin + CI checks, fix shadowed test and Codex/Gemini benchmark harness
+
 ## 6.2.0 — 2026-12-06
 
 - chore(NUHT-077,NUHT-066): close Done items and record NUHT-077 worklog and ledger
