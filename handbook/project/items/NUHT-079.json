@@ -5,7 +5,7 @@
   "tier": "2",
   "effort": "",
   "owner": "architect",
-  "status": "In progress",
+  "status": "Done",
   "depends": [],
   "touch": [
     "handbook/project/charter.md",
@@ -20,7 +20,7 @@
   "requires": [],
   "created": "2026-12-08",
   "updated": "2026-12-08",
-  "completed": "",
+  "completed": "2026-12-08",
   "summary": "",
   "approvers": [],
   "waiting_on": "",

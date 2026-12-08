@@ -85,6 +85,7 @@ permanent record, and the entry is found by ID.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-079 | Path B debloat & cross-model hardening: fast verify (<30s), owed plan-check, guarded Commands rows, design-stage plan review, duplicate-ID merge guard, lease cleanup, and routing.py cleanup (touch: handbook/project/charter.md, optional/runtime/routing.py, optional/runtime/finish.py, optional/runtime/sdlc.py, optional/runtime/shards.py, tests/unit/test_model_economy.py, tests/unit/test_hardening.py, .ai-sdlc/bin/) | 2 | architect |  | Done | 2026-12-08 |
 | NUHT-077 | Model economy mode: task-aware model routing, retry escalation, budget enforcement, and speed/effort presets (touch: optional/runtime/routing.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py, optional/runtime/view.py, optional/runtime/view/, install.py, docs/cli.md, README.md, template/docs/process/10-multi-agent.md) | 2 | architect |  | Done | 2026-12-06 |
 | NUHT-066 | Release job validates the release commit, not the uncommitted bump (touch: .github/workflows/version.yml) | 1 | software-engineer |  | Done | 2026-12-06 |
 | NUHT-076 | Document push-based remote runner extension pattern (touch: docs/multi-agent.md, docs/extensions.md) | 3 | software-engineer |  | Done | 2026-11-30 |
