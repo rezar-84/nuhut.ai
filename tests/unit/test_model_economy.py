@@ -108,7 +108,6 @@ class ModelEconomyTest(unittest.TestCase):
         self.assertEqual(r_fast["effort"], "Lean")
         # 20 min * 60 * 0.65 = 780s
         self.assertEqual(r_fast["timeout_seconds"], 780)
-        self.assertTrue(r_fast["verify_fast"])
 
         item_override = {"id": "TEST-2", "tier": "2", "effort": "Beast"}
         r_ov = routing.resolve_route(self.proj, sdlc, item_override, harness="codex", phase="build",

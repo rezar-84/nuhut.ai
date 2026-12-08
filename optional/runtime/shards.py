@@ -1378,6 +1378,13 @@ def merge_shard_files(base_path, ours_path, theirs_path, now=None, marker_size=7
         if len(ids) != 1 or not list(ids)[0]:
             raise ShardMergeError("the three versions do not name one item ID (%s)"
                                   % ", ".join(sorted(repr(i) for i in ids)))
+        if not base:
+            t_a, t_b = str(ours.get("title") or "").strip(), str(theirs.get("title") or "").strip()
+            c_a, c_b = str(ours.get("created") or "").strip(), str(theirs.get("created") or "").strip()
+            if (t_a and t_b and t_a != t_b) or (c_a and c_b and c_a != c_b):
+                raise ShardMergeError(
+                    "%s was allocated twice on separate branches with different items (%r vs %r); "
+                    "renumber one item instead of merging them" % (list(ids)[0], t_a, t_b))
         merged, conflicts = merge_item_dicts(base, ours, theirs, now=now)
         if conflicts:
             text = render_merge_conflict(merged, conflicts, marker_size)

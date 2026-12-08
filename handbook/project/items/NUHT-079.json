@@ -1,0 +1,31 @@
+{
+  "id": "NUHT-079",
+  "title": "Path B debloat & cross-model hardening: fast verify (<30s), owed plan-check, guarded Commands rows, design-stage plan review, duplicate-ID merge guard, lease cleanup, and routing.py cleanup",
+  "type": "feat",
+  "tier": "2",
+  "effort": "",
+  "owner": "architect",
+  "status": "In progress",
+  "depends": [],
+  "touch": [
+    "handbook/project/charter.md",
+    "optional/runtime/routing.py",
+    "optional/runtime/finish.py",
+    "optional/runtime/sdlc.py",
+    "optional/runtime/shards.py",
+    "tests/unit/test_model_economy.py",
+    "tests/unit/test_hardening.py",
+    ".ai-sdlc/bin/"
+  ],
+  "requires": [],
+  "created": "2026-12-08",
+  "updated": "2026-12-08",
+  "completed": "",
+  "summary": "",
+  "approvers": [],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}

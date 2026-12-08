@@ -1044,9 +1044,17 @@ def finish(rt, project, item, waive_by=None, reason=None, dry_run=False, today=N
 
     result, error = rt.plan_check(project, item)
     if result:
-        out.append("plan     %d changed file(s), %d unplanned, %d planned path(s) untouched%s"
-                   % (len(result["changed"]), len(result["unplanned"]), len(result["untouched"]),
-                      (": " + ", ".join(result["unplanned"][:5])) if result["unplanned"] else ""))
+        if not already and result.get("broad"):
+            owe("plan     %s uses overly broad path(s) (%s): narrow Files that change in the plan"
+                % (result["plan"], ", ".join(result["broad"][:5])))
+        elif not already and result.get("unplanned"):
+            owe("plan     %d unplanned file(s) outside %s: %s (update Files that change or revert "
+                "out-of-scope edits)" % (len(result["unplanned"]), result["plan"],
+                                         ", ".join(result["unplanned"][:5])))
+        else:
+            out.append("plan     %d changed file(s), %d unplanned, %d planned path(s) untouched%s"
+                       % (len(result["changed"]), len(result["unplanned"]), len(result["untouched"]),
+                          (": " + ", ".join(result["unplanned"][:5])) if result["unplanned"] else ""))
     elif tier == "1":
         out.append("plan     %s" % error)
 
@@ -1183,7 +1191,18 @@ def finish(rt, project, item, waive_by=None, reason=None, dry_run=False, today=N
         if unlocked:
             out.append("locks    unlocked reproducing test(s): %s" % ", ".join(unlocked))
         try:
-            rt.runtime_module("claims").release(project, item)
+            claims_mod = rt.runtime_module("claims")
+            local_claim_path = os.path.join(claims_mod.registry(project), item + ".json")
+            has_synced = False
+            if os.path.isfile(local_claim_path):
+                try:
+                    has_synced = bool(json.loads(rt.read(local_claim_path)).get("synced"))
+                except ValueError:
+                    pass
+            if not has_synced and project.git("rev-parse", "--verify", "--quiet",
+                                              "refs/nuhut/claims/%s" % item).strip():
+                has_synced = True
+            claims_mod.release(project, item, sync_refs=has_synced)
         except EXPECTED_HELPER_ERRORS:
             pass                         # no registry or an unreadable claim: nothing to release
         except Exception as exc:         # noqa: BLE001 -- reported, not swallowed

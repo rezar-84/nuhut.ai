@@ -2351,7 +2351,7 @@ def item_tier(project, item):
     return ""
 
 
-def review_prompt(project, item, role, tier, diff):
+def review_prompt(project, item, role, tier, diff, stage="ship", plan_text=None):
     playbook = read(project.path(os.path.join(project.docs, "roles", role + ".md")))
     charter = project.charter
     rows = "\n".join(line for line in charter.splitlines()
@@ -2359,15 +2359,22 @@ def review_prompt(project, item, role, tier, diff):
                                  r"Always Tier 1 here|Never Tier 1 here|Human approval "
                                  r"required for|Data categories held|Access level model|"
                                  r"Accessibility target|Jurisdictions / regimes)\*\*", line))
-    return ("You are an independent reviewer. Review the diff below as the %s role, using only "
-            "the playbook, the charter rows and the diff given here. Work item %s, Tier %s.\n\n"
+    if stage == "design" and plan_text is not None:
+        subject_label = "plan"
+        body_section = "## Plan\n\n%s\n" % plan_text
+    else:
+        subject_label = "diff"
+        body_section = "## Diff\n\n```diff\n%s\n```\n" % diff
+    return ("You are an independent reviewer. Review the %s below as the %s role, using only "
+            "the playbook, the charter rows and the %s given here. Work item %s, Tier %s.\n\n"
             "Answer in this exact shape:\nVerdict: Pass | Pass with conditions | Block\n"
             "Paraphrase: <two to five sentences of your own: what this change does and how the "
             "code it touches works. A part you cannot paraphrase is a finding>\n"
             "Checked: <what you examined>\nNot checked: <what you did not>\nFindings:\n"
             "| # | Sev | Location | Finding | Consequence | Fix |\n\n"
-            "## Playbook\n\n%s\n\n## Charter rows\n\n%s\n\n## Diff\n\n```diff\n%s\n```\n"
-            % (role, item, tier or "unknown", playbook, rows or "(none filled)", diff))
+            "## Playbook\n\n%s\n\n## Charter rows\n\n%s\n\n%s"
+            % (subject_label, role, subject_label, item, tier or "unknown",
+               playbook, rows or "(none filled)", body_section))
 
 
 def review(project, item, role, by, model=None, stage="ship", base=None, timeout=1800):
@@ -2391,11 +2398,18 @@ def review(project, item, role, by, model=None, stage="ship", base=None, timeout
     else:
         return None, None, "--by must be %s or cmd:<command>" % ", ".join(
             sorted(agent_table(project, "review")))
-    diff, error = item_diff(project, item, base)
-    if error:
-        return None, None, error
+    plan_text = None
+    diff = ""
+    if stage == "design" and not base:
+        _, plan_text, plan_err = _plan_or_error(project, item)
+        if plan_err:
+            return None, None, plan_err
+    else:
+        diff, error = item_diff(project, item, base)
+        if error:
+            return None, None, error
     tier = item_tier(project, item)
-    prompt = review_prompt(project, item, role, tier, diff)
+    prompt = review_prompt(project, item, role, tier, diff, stage=stage, plan_text=plan_text)
     if command:
         rc, out_b, err_b, timed_out = _run_isolated(
             command, cwd=project.root, timeout=timeout, shell=True, input_text=prompt
@@ -3614,7 +3628,7 @@ CI_BOTS = ("dependabot[bot]", "github-actions[bot]")
 CI_DEFAULT_TIER1 = ("**/auth/**", "**/migrations/**", "**/infra/**")
 # The charter rows whose change is itself a Tier 1 change (ADR 0003 decision 8).
 CI_SECURITY_ROWS = ("Approvers", "Always Tier 1 here", "Extensions allowed", "Notify webhook",
-                    "Tier rules", "Independent review required for")
+                    "Tier rules", "Independent review required for", "Worktree scripts")
 # Under .ai-sdlc/ but not enforcement surfaces: the test-first locks routine Tier 2 work
 # keeps, and the folders of generated state (each holds a committed .gitignore).
 CI_NOT_TIER1 = (".ai-sdlc/test-lock.txt",) + tuple(
@@ -3666,7 +3680,10 @@ def _ci_tier_at(project, ref, item):
 
 def _ci_charter_rows(project, ref):
     text = show_at(project, ref, project.charter_path) or ""
-    return dict((label, labelled(text, label)) for label in CI_SECURITY_ROWS)
+    rows = dict((label, labelled(text, label)) for label in CI_SECURITY_ROWS)
+    for stage, cmd in charter_commands(text).items():
+        rows["checks.%s" % stage] = cmd
+    return rows
 
 
 def _ci_paths(project, sha, parents, merge_base):
@@ -3788,7 +3805,8 @@ def ci_check(project, base=None, head=None, charter_ref=None):
             elif path == charter_rel and c["parents"]:
                 before = _ci_charter_rows(project, c["parents"][0])
                 after = _ci_charter_rows(project, c["sha"])
-                changed = [k for k in CI_SECURITY_ROWS if before.get(k) != after.get(k)]
+                changed = [k for k in sorted(set(before) | set(after))
+                           if before.get(k) != after.get(k)]
                 if changed:
                     hits.append((path, "changes the security-bearing row(s) " +
                                  ", ".join(changed)))
@@ -3829,6 +3847,17 @@ def ci_check(project, base=None, head=None, charter_ref=None):
             find("review", item, "", "%s is Tier 1 and has no review file in %s/project/reviews/"
                  % (item, project.docs),
                  "/sdlc-review %s, or %s review %s --role <role> --by <tool>" % (item, SDLC, item))
+        pc_res, _ = plan_check(project, item, base=merge_base)
+        if pc_res and pc_res.get("changed"):
+            if pc_res.get("broad"):
+                find("plan", item, "", "%s plan %s has overly broad path(s): %s"
+                     % (item, pc_res["plan"], ", ".join(pc_res["broad"][:5])),
+                     "narrow Files that change in %s" % pc_res["plan"])
+            elif pc_res.get("unplanned"):
+                find("plan", item, "", "%s changed %d file(s) outside %s: %s"
+                     % (item, len(pc_res["unplanned"]), pc_res["plan"],
+                        ", ".join(pc_res["unplanned"][:5])),
+                     "update Files that change in %s or revert out-of-scope files" % pc_res["plan"])
     return {"base": base, "head": head_sha, "merge_base": merge_base,
             "charter_source": glob_source, "tier1_globs": globs,
             "commits": [c["sha"] for c in commits], "items": items,

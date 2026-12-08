@@ -18,7 +18,7 @@
     "perf": "",
     "scan": "",
     "typecheck": "",
-    "unit": "python3 optional/runtime/sdlc.py --selftest && python3 tests/run.py --fast --jobs 8"
+    "unit": "python3 optional/runtime/sdlc.py --selftest && python3 -m unittest discover -s tests/unit"
   },
   "decision_style": "guide",
   "declared": false,

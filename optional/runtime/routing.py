@@ -85,24 +85,9 @@ _PRESET_MATRIX = {
 }
 
 _SPEED_CONFIG = {
-    "fast": {
-        "workers_hint": 3,
-        "timeout_scale": 0.65,
-        "fast_verify_tiers": ("2", "3"),
-        "prompt_diet": "compact",
-    },
-    "balanced": {
-        "workers_hint": 2,
-        "timeout_scale": 1.0,
-        "fast_verify_tiers": ("3",),
-        "prompt_diet": "standard",
-    },
-    "thorough": {
-        "workers_hint": 1,
-        "timeout_scale": 1.5,
-        "fast_verify_tiers": (),
-        "prompt_diet": "full",
-    },
+    "fast": {"timeout_scale": 0.65},
+    "balanced": {"timeout_scale": 1.0},
+    "thorough": {"timeout_scale": 1.5},
 }
 
 _ESCALATE_STEP = {
@@ -285,7 +270,6 @@ def resolve_route(project, rt, item_meta, harness="", phase="build", attempt=1,
     speed = str(speed_override or cfg["speed"] or "balanced").strip().lower()
     if speed not in SPEED_PRESETS:
         speed = "balanced"
-    spd = _SPEED_CONFIG[speed]
 
     escalate_on_retry = cfg["escalate_on_retry"] if escalate_override is None else bool(escalate_override)
     do_enforce = (cfg["enforce_budgets"] or economy_enabled) if enforce_budgets is None else bool(enforce_budgets)
@@ -331,9 +315,6 @@ def resolve_route(project, rt, item_meta, harness="", phase="build", attempt=1,
             "budget_minutes": budget_info["budget_minutes"],
             "budget_tokens": budget_info["budget_tokens"],
             "budget_enforced": budget_info["budget_enforced"],
-            "verify_fast": tier in spd["fast_verify_tiers"],
-            "prompt_diet": spd["prompt_diet"],
-            "workers_hint": spd["workers_hint"],
             "reason": "model economy off; using %s" % (explicit_model or "harness default"),
         }
 
@@ -391,25 +372,8 @@ def resolve_route(project, rt, item_meta, harness="", phase="build", attempt=1,
         "budget_minutes": budget_info["budget_minutes"],
         "budget_tokens": budget_info["budget_tokens"],
         "budget_enforced": budget_info["budget_enforced"],
-        "verify_fast": tier in spd["fast_verify_tiers"],
-        "prompt_diet": spd["prompt_diet"],
-        "workers_hint": spd["workers_hint"],
         "reason": reason,
     }
-
-
-def effort_cli_args(agent_record, effort):
-    """Return optional CLI args for effort if the extension record declares effort_flag + effort_map."""
-    if not isinstance(agent_record, dict) or not effort:
-        return []
-    flag = agent_record.get("effort_flag")
-    emap = agent_record.get("effort_map")
-    if not flag or not isinstance(emap, dict):
-        return []
-    mapped = emap.get(effort) or emap.get(str(effort).lower())
-    if not mapped:
-        return []
-    return [str(flag), str(mapped)]
 
 
 class BudgetTracker(object):
