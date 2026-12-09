@@ -33,7 +33,7 @@ last-reviewed: 2026-11-13
 ## NUHT-082 — Fix config --token-saving off fallback, sharded rotate-worklog, and self-hosted kit manifest/worklog drift
 
 **Date:** 2026-12-09 **Tier:** 1 **Effort:** Lean
-**Status:** Parked (awaiting `rezar-84` Tier 1 merge approval)
+**Status:** Done (approved by `rezar-84`)
 **Branch/commits:** `fix/NUHT-082-token-saving-rotate-manifest` / `d4c3196..a43972c`
 
 ### What changed
@@ -56,7 +56,7 @@ Close `NUHT-080` review finding S3-G plus its pre-existing governance-downgrade 
 
 ### Not done
 
-- Merge to `main` (Tier 1 human approval required from `rezar-84`).
+nothing
 
 ### Discovered
 
