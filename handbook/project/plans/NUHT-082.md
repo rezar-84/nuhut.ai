@@ -12,9 +12,9 @@
 
 ## Approach
 
-1. Update `optional/runtime/sdlc.py` (`configure_kit` `token_saving`) to fall back to `default_effort_mode(project)` on `off` without a prior snapshot and remove dead fallback arms on `on`.
-2. Update `optional/runtime/finish.py` (`rotate_worklog`) so `apply=True` removes archived `<ID>.md` shard files from `<docs>/project/worklog/` after writing `worklog-archive/<year>-part<N>.md` and re-renders `worklog.md` cleanly.
-3. Add reproducing unit tests in `tests/unit/test_hardening.py` and verify they bite with `sdlc.py bite`.
+1. Update `optional/runtime/sdlc.py` (`configure_kit` `token_saving`) to preserve all four governance rows (`effort_mode`, `independent_review`, `tier_rules`, and `agent_budget`) from the current charter when `off` is invoked without a prior `pre_token_saving` snapshot, and remove dead fallback arms on `on`.
+2. Update `optional/runtime/finish.py` (`rotate_worklog`) to render fresh from worklog shards before cutting (preventing loss of unrendered shard edits), write the archive and trimmed `worklog.md` atomically via `shards._atomic_write_text`, remove archived `<ID>.md` shard files after writing, re-render `worklog.md`, and report removed shard counts in preview/apply output.
+3. Add reproducing unit tests in `tests/unit/test_hardening.py` (Strict + Tier 1 + custom budget preservation; unrendered shard edit archival + archived shard deletion + kept shard retention) and verify they bite with `sdlc.py bite`.
 4. Mirror updated runtime scripts to `.ai-sdlc/bin/`, refresh the 4 outdated self-hosted kit files from templates, update all 12 manifest digests in `.ai-sdlc/manifest.json`, and run `sdlc.py fix rotate-worklog --apply` + `sdlc.py render`.
 
 ## Files that change

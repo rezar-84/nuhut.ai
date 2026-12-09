@@ -5,7 +5,7 @@
   "tier": "1",
   "effort": "Lean",
   "owner": "architect",
-  "status": "In progress",
+  "status": "Parked",
   "depends": [],
   "touch": [
     "optional/runtime/sdlc.py",
@@ -23,11 +23,11 @@
   "created": "2026-12-08",
   "updated": "2026-12-09",
   "completed": "",
-  "summary": "",
+  "summary": "Preserve all 4 governance rows on token-saving off, fix sharded rotate-worklog (render-before-cut + atomic writes + shard removal), refresh 12 manifest digests, and rotate 47 worklog entries (doctor warnings: 15 -> 2).",
   "approvers": [],
-  "waiting_on": "",
-  "park_reason": "",
-  "unblock_by": "",
+  "waiting_on": "rezar-84",
+  "park_reason": "Awaiting Tier 1 human merge approval after independent Claude Fable ship approval",
+  "unblock_by": "rezar-84",
   "later_when": "",
   "dropped_reason": ""
 }
