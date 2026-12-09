@@ -331,6 +331,65 @@ class HardeningTest(unittest.TestCase):
         conf = claims.worktree_scripts(proj, rt=sdlc)
         self.assertEqual(conf["setup"], "")
 
+    def test_token_saving_off_without_prior_on_preserves_current_effort(self):
+        # Strict + Tier 1 independent review + Normal + custom budget: turning token_saving off
+        # without a prior on must NOT weaken any of the four charter governance rows.
+        strict_charter = (
+            CHARTER_BASE
+            .replace("| **Independent review required for** | `none` |",
+                     "| **Independent review required for** | `Tier 1` |")
+            .replace("| **Tier rules** | `Standard` |",
+                     "| **Tier rules** | `Strict` |\n| **Agent budget per tier** | Tier 3: 10 min, 40k tokens |")
+        )
+        with open(os.path.join(self.repo, "handbook/project/charter.md"), "w", encoding="utf-8") as fh:
+            fh.write(strict_charter)
+        proj = sdlc.Project(self.repo)
+        res, err = sdlc.configure_kit(proj, {"token_saving": "off"})
+        self.assertIsNone(err, err)
+        proj_after = sdlc.Project(self.repo)
+        self.assertEqual(sdlc.default_effort_mode(proj_after), "Normal")
+        ind, tiers, _ = sdlc.independent_review_policy(proj_after.charter, proj_after.profile or {})
+        self.assertEqual(ind, "Tier 1")
+        self.assertEqual(tiers, set(["1"]))
+        tier_val, _ = sdlc.choice(sdlc.labelled(proj_after.charter, "Tier rules"), sdlc.TIER_RULES)
+        self.assertEqual(tier_val, "Strict")
+        self.assertIn("10 min, 40k tokens", sdlc.labelled(proj_after.charter, "Agent budget per tier") or "")
+
+    def test_rotate_worklog_removes_archived_shards_and_keeps_render_in_sync(self):
+        proj = sdlc.Project(self.repo)
+        # Create enough worklog shards to exceed WORKLOG_ROTATE_LINES (1000).
+        body_lines = "\n".join(["- detail line %d" % i for i in range(40)])
+        for n in range(1, 31):
+            iid = "HRD-%d" % (100 + n)
+            shards.save_worklog_shard(
+                proj, iid,
+                "## %s — Entry %d\n\n**Date:** 2026-12-%02d **Tier:** 2\n\n%s" % (iid, n, min(n, 28), body_lines),
+            )
+        rendered = shards.render_worklog_markdown(proj)
+        with open(os.path.join(self.repo, "handbook/project/worklog.md"), "w", encoding="utf-8") as fh:
+            fh.write(rendered)
+        # Edit an older shard without re-rendering worklog.md; rotation must archive the fresh shard text.
+        shards.save_worklog_shard(
+            proj, "HRD-101",
+            "## HRD-101 — Entry 1\n\n**Date:** 2026-12-01 **Tier:** 2\n\nUNRENDERED_FRESH_EDIT\n" + body_lines,
+        )
+
+        proj = sdlc.Project(self.repo)
+        report = finish.rotate_worklog(sdlc, proj, apply=True)
+        self.assertTrue(any("moved" in line and "removed" in line for line in report), str(report))
+
+        proj_after = sdlc.Project(self.repo)
+        disk = proj_after.records("worklog.md")
+        rerendered = shards.render_worklog_markdown(proj_after)
+        self.assertEqual(disk, rerendered)
+        self.assertLessEqual(len(disk.split("\n")), sdlc.WORKLOG_ROTATE_LINES)
+        wl_dir = shards.worklog_dir(proj_after)
+        self.assertFalse(os.path.exists(os.path.join(wl_dir, "HRD-101.md")))
+        self.assertTrue(os.path.exists(os.path.join(wl_dir, "HRD-130.md")))
+        all_wl = proj_after.worklog_texts()
+        self.assertIn("UNRENDERED_FRESH_EDIT", all_wl)
+        self.assertIn("HRD-130", all_wl)
+
 
 if __name__ == "__main__":
     unittest.main()

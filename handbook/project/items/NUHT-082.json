@@ -1,0 +1,35 @@
+{
+  "id": "NUHT-082",
+  "title": "Fix config --token-saving off fallback, sharded rotate-worklog, and self-hosted kit manifest/worklog drift",
+  "type": "fix",
+  "tier": "1",
+  "effort": "Lean",
+  "owner": "architect",
+  "status": "Done",
+  "depends": [],
+  "touch": [
+    "optional/runtime/sdlc.py",
+    "optional/runtime/finish.py",
+    ".ai-sdlc/bin/",
+    ".ai-sdlc/manifest.json",
+    ".claude/commands/sdlc-finish.md",
+    ".agents/skills/sdlc-finish/SKILL.md",
+    "handbook/process/05-change-control.md",
+    "handbook/process/10-multi-agent.md",
+    "handbook/project/",
+    "tests/unit/test_hardening.py"
+  ],
+  "requires": [],
+  "created": "2026-12-08",
+  "updated": "2026-12-09",
+  "completed": "2026-12-09",
+  "summary": "Preserve all 4 governance rows on token-saving off, fix sharded rotate-worklog (render-before-cut + atomic writes + shard removal), refresh 12 manifest digests, and rotate 47 worklog entries (doctor warnings: 15 -> 2).",
+  "approvers": [
+    "rezar-84"
+  ],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}
