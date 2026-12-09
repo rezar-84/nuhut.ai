@@ -4396,7 +4396,7 @@ def configure_kit(project, changes):
             existing_prev = (project.profile or {}).get("pre_token_saving") or {}
             if not (project.profile or {}).get("token_saving"):
                 extra_profile["pre_token_saving"] = {
-                    "effort_mode": prev_effort or existing_prev.get("effort_mode") or "Lean",
+                    "effort_mode": prev_effort,
                     "independent_review": prev_ind or existing_prev.get("independent_review") or "none",
                     "tier_rules": prev_tier or existing_prev.get("tier_rules") or "Standard",
                     "agent_budget": prev_budget or existing_prev.get("agent_budget") or (
@@ -4418,7 +4418,7 @@ def configure_kit(project, changes):
             applied.append("token_saving=on (Lean, single-agent review, Standard tier rules, compact budget)")
         else:
             prev = (project.profile or {}).get("pre_token_saving") or {}
-            restored_effort = prev.get("effort_mode") or "Lean"
+            restored_effort = prev.get("effort_mode") or default_effort_mode(project)
             restored_ind = prev.get("independent_review") or "none"
             restored_tier = prev.get("tier_rules") or "Standard"
             restored_budget = prev.get("agent_budget") or (

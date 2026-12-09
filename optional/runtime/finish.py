@@ -1345,6 +1345,29 @@ def rotate_worklog(rt, project, apply=False, today=None):
                                                         "\n".join(lines[cut:]).strip("\n")))
         with open(project.path(rel), "w", encoding="utf-8") as handle:
             handle.write("\n".join(lines[:cut]).rstrip("\n") + "\n")
+        # Remove moved worklog shards after archiving so `sdlc.py render` stays in sync.
+        wl_dir = shards.worklog_dir(project)
+        removed_shards = 0
+        if os.path.isdir(wl_dir):
+            for line in lines[cut:]:
+                mh = shards.ENTRY_HEAD_RE.match(line)
+                if not mh:
+                    continue
+                eid = mh.group(1) or mh.group(2) or ""
+                ok_id, _ = shards.validate_item_id(eid)
+                if not ok_id:
+                    continue
+                sp = os.path.join(wl_dir, eid + ".md")
+                if os.path.isfile(sp):
+                    os.remove(sp)
+                    removed_shards += 1
+            if removed_shards:
+                cache = getattr(project, "_build_cache", None)
+                if cache is not None:
+                    cache.pop("worklog_shards", None)
+                rendered = shards.render_worklog_markdown(project)
+                with open(project.path(rel), "w", encoding="utf-8") as handle:
+                    handle.write(rendered)
     return report
 
 

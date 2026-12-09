@@ -36,6 +36,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| NUHT-082 | Fix config --token-saving off fallback, sharded rotate-worklog, and self-hosted kit manifest/worklog drift (touch: optional/runtime/sdlc.py, optional/runtime/finish.py, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .claude/commands/sdlc-finish.md, .agents/skills/sdlc-finish/SKILL.md, handbook/process/05-change-control.md, handbook/process/10-multi-agent.md, handbook/project/, tests/unit/test_hardening.py) | 2 (effort: Lean) | architect |  | In progress |
 
 ## Next
 

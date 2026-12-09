@@ -331,6 +331,43 @@ class HardeningTest(unittest.TestCase):
         conf = claims.worktree_scripts(proj, rt=sdlc)
         self.assertEqual(conf["setup"], "")
 
+    def test_token_saving_off_without_prior_on_preserves_current_effort(self):
+        # Charter says Normal; turning token_saving off without prior on must NOT flip it to Lean.
+        proj = sdlc.Project(self.repo)
+        res, err = sdlc.configure_kit(proj, {"token_saving": "off"})
+        self.assertIsNone(err, err)
+        proj_after = sdlc.Project(self.repo)
+        self.assertEqual(sdlc.default_effort_mode(proj_after), "Normal")
+
+    def test_rotate_worklog_removes_archived_shards_and_keeps_render_in_sync(self):
+        proj = sdlc.Project(self.repo)
+        # Create enough worklog shards to exceed WORKLOG_ROTATE_LINES (1000).
+        body_lines = "\n".join(["- detail line %d" % i for i in range(40)])
+        for n in range(1, 31):
+            iid = "HRD-%d" % (100 + n)
+            shards.save_worklog_shard(
+                proj, iid,
+                "## %s — Entry %d\n\n**Date:** 2026-12-%02d **Tier:** 2\n\n%s" % (iid, n, min(n, 28), body_lines),
+            )
+        rendered = shards.render_worklog_markdown(proj)
+        with open(os.path.join(self.repo, "handbook/project/worklog.md"), "w", encoding="utf-8") as fh:
+            fh.write(rendered)
+
+        proj = sdlc.Project(self.repo)
+        report = finish.rotate_worklog(sdlc, proj, apply=True)
+        self.assertTrue(any("moved" in line for line in report), str(report))
+
+        proj_after = sdlc.Project(self.repo)
+        # After rotation, render_worklog_markdown must match worklog.md on disk (render --check passes),
+        # and worklog.md must stay under WORKLOG_ROTATE_LINES while all IDs remain findable via worklog_texts().
+        disk = proj_after.records("worklog.md")
+        rerendered = shards.render_worklog_markdown(proj_after)
+        self.assertEqual(disk, rerendered)
+        self.assertLessEqual(len(disk.split("\n")), sdlc.WORKLOG_ROTATE_LINES)
+        all_wl = proj_after.worklog_texts()
+        self.assertIn("HRD-101", all_wl)
+        self.assertIn("HRD-130", all_wl)
+
 
 if __name__ == "__main__":
     unittest.main()
