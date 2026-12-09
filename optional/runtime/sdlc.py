@@ -4418,10 +4418,13 @@ def configure_kit(project, changes):
             applied.append("token_saving=on (Lean, single-agent review, Standard tier rules, compact budget)")
         else:
             prev = (project.profile or {}).get("pre_token_saving") or {}
+            cur_ind, _, _ = independent_review_policy(text, project.profile or {})
+            cur_tier, _ = choice(labelled(text, "Tier rules"), TIER_RULES)
+            cur_budget = UNFILLED.sub("", labelled(text, "Agent budget per tier") or "").strip()
             restored_effort = prev.get("effort_mode") or default_effort_mode(project)
-            restored_ind = prev.get("independent_review") or "none"
-            restored_tier = prev.get("tier_rules") or "Standard"
-            restored_budget = prev.get("agent_budget") or (
+            restored_ind = prev.get("independent_review") or cur_ind or "none"
+            restored_tier = prev.get("tier_rules") or cur_tier or "Standard"
+            restored_budget = prev.get("agent_budget") or cur_budget or (
                 "Tier 3: 50k tokens, 10 min; Tier 2: 300k tokens, 45 min; Tier 1: 1.5M tokens, 3 h"
             )
             text = _set_charter_row(text, "Default effort mode", "`%s`" % restored_effort)

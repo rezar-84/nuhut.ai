@@ -1320,7 +1320,9 @@ def rotate_worklog(rt, project, apply=False, today=None):
     """Move the oldest entries past half the rotation limit into worklog-archive/."""
     today = today or datetime.date.today()
     rel = os.path.join(project.docs, "project", "worklog.md")
-    lines = project.records("worklog.md").split("\n")
+    has_shards = bool(shards.load_worklog_shards(project))
+    source_text = shards.render_worklog_markdown(project) if has_shards else project.records("worklog.md")
+    lines = source_text.split("\n")
     limit = rt.WORKLOG_ROTATE_LINES
     if len(lines) <= limit:
         return ["worklog.md is %d lines (limit %d): nothing to rotate" % (len(lines), limit)]
@@ -1334,40 +1336,44 @@ def rotate_worklog(rt, project, apply=False, today=None):
         part += 1
     target = os.path.join(folder, "%d-part%d.md" % (today.year, part))
     moved = sum(1 for n in starts if n >= cut)
-    report = ["%s %d entr%s (%d lines) from %s to %s; the newest %d stay"
+    wl_dir = shards.worklog_dir(project)
+    shard_paths = []
+    if has_shards and os.path.isdir(wl_dir):
+        for line in lines[cut:]:
+            mh = shards.ENTRY_HEAD_RE.match(line)
+            if not mh:
+                continue
+            eid = mh.group(1) or mh.group(2) or ""
+            ok_id, _ = shards.validate_item_id(eid)
+            if not ok_id:
+                continue
+            sp = os.path.join(wl_dir, eid + ".md")
+            if os.path.isfile(sp) and sp not in shard_paths:
+                shard_paths.append(sp)
+    shard_note = ""
+    if shard_paths:
+        shard_note = "; %s %d archived worklog shard(s)" % (
+            "removed" if apply else "would remove", len(shard_paths)
+        )
+    report = ["%s %d entr%s (%d lines) from %s to %s; the newest %d stay%s"
               % ("moved" if apply else "would move", moved, "y" if moved == 1 else "ies",
-                 len(lines) - cut, rel, target, len(starts) - moved)]
+                 len(lines) - cut, rel, target, len(starts) - moved, shard_note)]
     if apply:
         os.makedirs(project.path(folder), exist_ok=True)
-        with open(project.path(target), "w", encoding="utf-8") as handle:
-            handle.write("# Worklog archive — moved from worklog.md on %s\n\nNewest first, "
-                         "like the worklog.\n\n%s\n" % (today.isoformat(),
-                                                        "\n".join(lines[cut:]).strip("\n")))
-        with open(project.path(rel), "w", encoding="utf-8") as handle:
-            handle.write("\n".join(lines[:cut]).rstrip("\n") + "\n")
-        # Remove moved worklog shards after archiving so `sdlc.py render` stays in sync.
-        wl_dir = shards.worklog_dir(project)
-        removed_shards = 0
-        if os.path.isdir(wl_dir):
-            for line in lines[cut:]:
-                mh = shards.ENTRY_HEAD_RE.match(line)
-                if not mh:
-                    continue
-                eid = mh.group(1) or mh.group(2) or ""
-                ok_id, _ = shards.validate_item_id(eid)
-                if not ok_id:
-                    continue
-                sp = os.path.join(wl_dir, eid + ".md")
+        archive_text = ("# Worklog archive — moved from worklog.md on %s\n\nNewest first, "
+                        "like the worklog.\n\n%s\n" % (today.isoformat(),
+                                                       "\n".join(lines[cut:]).strip("\n")))
+        shards._atomic_write_text(project.path(target), archive_text)
+        shards._atomic_write_text(project.path(rel), "\n".join(lines[:cut]).rstrip("\n") + "\n")
+        if shard_paths:
+            for sp in shard_paths:
                 if os.path.isfile(sp):
                     os.remove(sp)
-                    removed_shards += 1
-            if removed_shards:
-                cache = getattr(project, "_build_cache", None)
-                if cache is not None:
-                    cache.pop("worklog_shards", None)
-                rendered = shards.render_worklog_markdown(project)
-                with open(project.path(rel), "w", encoding="utf-8") as handle:
-                    handle.write(rendered)
+            cache = getattr(project, "_build_cache", None)
+            if cache is not None:
+                cache.pop("worklog_shards", None)
+            rendered = shards.render_worklog_markdown(project)
+            shards._atomic_write_text(project.path(rel), rendered)
     return report
 
 
