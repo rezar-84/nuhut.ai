@@ -4,6 +4,15 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+## 6.4.1 — 2026-12-09
+
+- chore(NUHT-082): mark NUHT-082 Done (approved by rezar-84)
+- chore(NUHT-082): record Tier 1 verify ledger, independent ship approval, full worklog, and park for merge
+- fix(NUHT-082): preserve all governance rows on token-saving off and render shards before worklog rotation
+- chore(NUHT-082): promote to Tier 1 (touches .ai-sdlc/**) and add plan
+- chore(NUHT-082): finish records (Done)
+- fix(NUHT-082): preserve effort on token-saving off, sync shards on rotate-worklog, and clear manifest/worklog drift
+
 ## 6.4.0 — 2026-12-08
 
 - chore(NUHT-080): mark NUHT-080 Done and ADR 0005 approved by rezar-84
