@@ -1,0 +1,23 @@
+{
+  "id": "NUHT-083",
+  "title": "Warm doctor speed check fails on a loaded machine in serial runs (touch: tests/smoke.py)",
+  "type": "test",
+  "tier": "3",
+  "effort": "",
+  "owner": "qa",
+  "status": "Parked",
+  "depends": [],
+  "touch": [],
+  "requires": [],
+  "created": "2026-12-13",
+  "updated": "2026-12-13",
+  "completed": "",
+  "summary": "test_json_and_doctor_cache: warm run 565-756 ms vs the 500 ms limit, four runs at load 7-8; the cache works (warm about half of cold). The limit is relaxed only under --jobs N; make the absolute bound load-aware (or keep only warm < cold) so a serial run on a busy box does not fail.",
+  "approvers": [],
+  "waiting_on": "backlog owner",
+  "park_reason": "Discovered item triage: accept into Ready, defer, or drop (charter Discovered defects policy is Parked (human triage required))",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": "",
+  "found_by": "rubuntu full smoke run 2026-12-13"
+}
