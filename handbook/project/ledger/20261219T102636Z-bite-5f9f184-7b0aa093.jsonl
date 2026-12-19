@@ -1,0 +1,1 @@
+{"command": "python3 -m unittest discover -s tests/unit -p test_issues_sync.py", "commit": "5f9f184b2c354198e68c295a7317b7e74923720c", "dirty": false, "exit_code": 0, "output_sha256": "", "result": "Verified: pass", "run": "20261219T102636Z-bite", "stage": "bite", "time": "2026-12-19T10:26:36Z"}
