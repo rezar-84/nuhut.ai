@@ -1,7 +1,8 @@
-"""GitHub Issues sync for Nuhut work items (NUHT-030), through the gh CLI.
+"""GitHub Issues sync for Nuhut work items (NUHT-030, NUHT-084), through the gh CLI.
 
     sdlc.py issues pull [--state open] [--label L] [--limit N] [--repo OWNER/NAME] [--dry-run]
     sdlc.py issues push ID [ID ...] | --all [--repo OWNER/NAME] [--dry-run]
+    sdlc.py issues sync [ID ...] [--repo OWNER/NAME] [--dry-run]
 
 pull parks each issue no item maps to as a new Parked item, with the issue number on its
 shard ("issue"). An issue whose title starts with an item ID ("ACME-12: ...") links that
@@ -9,7 +10,9 @@ item instead, but only when people.json maps its author's GitHub login to a hand
 can open an issue on a public repository. Only the number, title, labels, URL and author
 are read; the issue body never enters the backlog, and the park reason of an issue from
 an unmapped author marks its title as untrusted text. push opens an issue for each item you name
-(or every open item without one, with --all) and stores its number.
+(or every open item without one, with --all) and stores its number. sync carries each linked item's status, tier, owner and
+completion to its issue. It never writes an item: an issue closed or reopened on GitHub
+against its item is reported for a person to settle.
 
 Stdlib only, Python 3.8+. gh does the network calls and holds the credentials; nothing
 here reads a token.
@@ -27,12 +30,15 @@ GH_TIMEOUT = 60
 TITLE_MAX = 120
 LIST_FIELDS = "number,title,labels,url,author"
 CLOSED = ("Done", "Dropped")
+STATUS_LABEL = "status:"
+TIER_LABEL = "tier:"
+LABEL_COLOR = "ededed"
 _ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)?|\x1b.")
 _ISSUE_URL = re.compile(r"/issues/(\d+)\s*$")
 
 
 def register(add, runtime):
-    """Called by sdlc.py: add the `issues pull` and `issues push` verbs."""
+    """Called by sdlc.py: add the `issues pull`, `push` and `sync` verbs."""
     def pull(project, opts, parser):
         return cmd_pull(runtime, project, opts)
 
@@ -43,6 +49,12 @@ def register(add, runtime):
         configure=_configure_pull, verb="pull")
     add(push, help="open a GitHub issue for each named item (or --all) that has none",
         configure=_configure_push, verb="push")
+
+    def sync(project, opts, parser):
+        return cmd_sync(runtime, project, opts)
+
+    add(sync, help="carry status, tier, owner and completion from items to their linked issues",
+        configure=_configure_sync, verb="sync")
 
 
 def _common(parser):
@@ -66,6 +78,12 @@ def _configure_push(parser):
     parser.add_argument("ids", nargs="*", metavar="ID", help="the items to open issues for")
     parser.add_argument("--all", action="store_true",
                         help="every item that is not Done or Dropped and has no issue")
+    _common(parser)
+
+
+def _configure_sync(parser):
+    parser.add_argument("ids", nargs="*", metavar="ID",
+                        help="the items to sync (default: every item with an issue)")
     _common(parser)
 
 
@@ -275,3 +293,129 @@ def cmd_push(runtime, project, opts):
         lines.append("nothing to do: no open item lacks an issue")
     _report(opts, result, lines)
     return 0
+
+
+def managed_labels(shards):
+    """Every label sync may add or remove; any other label on an issue is left alone."""
+    return set([STATUS_LABEL + s.lower().replace(" ", "-") for s in shards.KIT_STATUSES]
+               + [TIER_LABEL + t for t in ("1", "2", "3")])
+
+
+def wanted_labels(item):
+    return set([STATUS_LABEL + item["status"].lower().replace(" ", "-"),
+                TIER_LABEL + item["tier"]])
+
+
+def merged_status(runtime, shards, project, ref, iid):
+    """The item's status on the default branch, or None when it is not there."""
+    text = runtime.show_at(project, ref, "%s/project/items/%s.json" % (project.docs, iid))
+    try:
+        data = json.loads(text) if text else None
+    except ValueError:
+        data = None
+    return shards.normalize_status(data.get("status")) if isinstance(data, dict) else None
+
+
+def _names(rows, key):
+    return [str(r.get(key) or "") for r in rows or [] if isinstance(r, dict)]
+
+
+def cmd_sync(runtime, project, opts):
+    shards = runtime.runtime_module("shards")
+    items = shards.merged_items(project)
+    bad = [iid for iid in opts.ids if not items.get(iid, {}).get("issue")]
+    if bad:
+        sys.stderr.write("issues sync: no such item, or no linked issue: %s\n" % ", ".join(bad))
+        return 2
+    targets = list(dict.fromkeys(opts.ids)) or [
+        iid for iid in sorted(items, key=runtime.id_sort_key) if items[iid].get("issue")]
+    result = {"updated": [], "closed": [], "drift": [], "waiting": [], "errors": [],
+              "dry_run": bool(opts.dry_run)}
+    lines = []
+    if not targets:
+        _report(opts, result, ["nothing to do: no item is linked to an issue"])
+        return 0
+    fields = "number,state,stateReason,labels,assignees"
+    try:
+        found = json.loads(gh(["issue", "list", "--state", "all", "--limit", "1000",
+                               "--json", fields], opts.repo) or "[]")
+        have = set(n.lower() for n in _names(json.loads(
+            gh(["label", "list", "--limit", "1000", "--json", "name"], opts.repo) or "[]"), "name"))
+    except GhError as exc:
+        sys.stderr.write("issues sync: %s\n" % exc)
+        return 1
+    except ValueError:
+        sys.stderr.write("issues sync: gh did not return JSON\n")
+        return 1
+    issues = dict((i.get("number"), i) for i in found if isinstance(i, dict))
+    ref = runtime.trusted_ref(project)
+    managed = managed_labels(shards)
+    people = runtime.people_entries(project)
+    for iid in targets:
+        item, number = items[iid], items[iid]["issue"]
+        try:
+            issue = issues.get(number)
+            if issue is None:  # older than the 1000 listed
+                issue = json.loads(gh(["issue", "view", str(number), "--json", fields], opts.repo))
+            is_open = str(issue.get("state") or "").upper() == "OPEN"
+            done = item["status"] in CLOSED
+            why = ""
+            if not done and not is_open:
+                why = "the issue is closed but the item is %s" % item["status"]
+            elif done and is_open and str(issue.get("stateReason") or "").upper() == "REOPENED":
+                why = "the issue was reopened but the item is %s" % item["status"]
+            if why:
+                result["drift"].append({"item": iid, "issue": number, "why": why})
+                lines.append("drift %s #%d: %s; a person decides which is right"
+                             % (iid, number, why))
+                continue
+            if done and is_open and merged_status(runtime, shards, project, ref, iid) not in CLOSED:
+                result["waiting"].append({"item": iid, "issue": number})
+                lines.append("waiting %s #%d: %s here, but not on %s yet (merge, then git fetch)"
+                             % (iid, number, item["status"], ref or "a default branch"))
+                continue
+            current = set(_names(issue.get("labels"), "name"))
+            lower = set(n.lower() for n in current)
+            wanted = wanted_labels(item)
+            add = sorted(wanted - lower)
+            remove = sorted(n for n in current if n.lower() in managed - wanted)
+            if add or remove:
+                if not opts.dry_run:
+                    for name in add:
+                        if name not in have:
+                            gh(["label", "create", name, "--color", LABEL_COLOR,
+                                "--description", "Set by Nuhut issues sync"], opts.repo)
+                            have.add(name)
+                    gh(["issue", "edit", str(number)]
+                       + ["--add-label=" + n for n in add]
+                       + ["--remove-label=" + n for n in remove], opts.repo)
+                result["updated"].append({"item": iid, "issue": number, "add": add,
+                                          "remove": remove})
+                lines.append("%s %s #%d: %s" % (
+                    "would label" if opts.dry_run else "labelled", iid, number,
+                    " ".join(["+" + n for n in add] + ["-" + n for n in remove])))
+            if done and is_open:
+                if not opts.dry_run:
+                    gh(["issue", "close", str(number), "--reason",
+                        "completed" if item["status"] == "Done" else "not planned",
+                        "--comment", "%s is %s in this repository's Nuhut backlog."
+                        % (iid, item["status"])], opts.repo)
+                result["closed"].append({"item": iid, "issue": number, "status": item["status"]})
+                lines.append("%s #%d: %s is %s" % ("would close" if opts.dry_run else "closed",
+                                                   number, iid, item["status"]))
+            login = (people.get(runtime.person_key(item["owner"])) or {}).get("github")
+            if login and not done and login not in [
+                    n.lower() for n in _names(issue.get("assignees"), "login")]:
+                if not opts.dry_run:
+                    gh(["issue", "edit", str(number), "--add-assignee=" + login], opts.repo)
+                result["updated"].append({"item": iid, "issue": number, "assignee": login})
+                lines.append("%s %s #%d to %s" % ("would assign" if opts.dry_run else "assigned",
+                                                  iid, number, login))
+        except (GhError, ValueError) as exc:
+            # One issue that fails (deleted, transferred, no permission) does not stop the rest.
+            result["errors"].append({"item": iid, "issue": number, "error": str(exc)})
+            sys.stderr.write("issues sync: %s #%d: %s\n" % (iid, number, exc))
+    if not lines and not result["errors"]:
+        lines.append("nothing to do: every linked issue matches its item")
+    _report(opts, result, lines)
+    return 1 if result["errors"] else 0

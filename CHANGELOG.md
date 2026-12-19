@@ -4,6 +4,8 @@ This project follows semantic versioning. User-visible changes are recorded here
 
 ## Unreleased
 
+- **Item state reaches the linked GitHub issue (NUHT-084).** New `sdlc.py issues sync [ID]... [--dry-run] [--json]` sets one `status:` and one `tier:` label, assigns an owner whom `people.json` maps to a GitHub login, and closes the issue once the item is Done or Dropped on the default branch. It never changes an item: an issue closed or reopened against its item is reported as drift. `dispatch --pr` adds `Closes #N` to the pull request, and `finish --commit` adds a `Closes: #N` trailer for a Done item. `docs/extensions.md` has a GitHub Actions workflow for running sync on merge and pull daily.
+
 ## 6.4.1 — 2026-12-09
 
 - chore(NUHT-082): mark NUHT-082 Done (approved by rezar-84)

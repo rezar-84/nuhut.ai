@@ -17,7 +17,7 @@ Grouped the way `sdlc.py --help` groups them:
 | Specs | `spec` |
 | Writing | `slop` |
 | Setup | `config`, `notify`, `fix`, `ext` |
-| Extension commands | `issues pull`, `issues push` (the `github-issues` built-in) |
+| Extension commands | `issues pull`, `issues push`, `issues sync` (the `github-issues` built-in) |
 
 Global options: `--root <dir>` runs against another project; `--selftest` checks the
 runtime itself. Exit codes: `0` success, `1` a check failed (with `--strict`) or an action
@@ -131,6 +131,7 @@ keeps running. See [extensions.md](extensions.md#add-a-command).
 | --- | --- | --- |
 | **`issues pull`** | `--state open\|closed\|all`, `--label L`, `--limit N`, `--repo OWNER/NAME`, `--dry-run`, `--json` | From the `github-issues` built-in extension. Reads issues with `gh issue list --json number,title,labels,url` and parks each issue that no item maps to as a new **Parked** item (`waiting_on: backlog owner`), with the issue number in the shard's `issue` field. A `bug` label makes it a `defect`. An issue titled `<ID>: ...` links that item instead. The issue body is never read. Titles are cut to one plain line with no `\|` or control characters. Needs `gh` installed and logged in; exits `1` with the install hint when it is missing. Guide: [extensions](extensions.md#github-issues). |
 | **`issues push`** | `<ID>...` or `--all`, `--repo OWNER/NAME`, `--dry-run`, `--json` | Opens a GitHub issue (`gh issue create`) titled `<ID>: <title>` for each item you name, or with `--all` for every item that is not Done or Dropped and has no issue, and stores the number on the shard. With neither it lists the candidates and exits `2`. The issue body carries only the ID, type, tier and status. An item that already has an issue is skipped. |
+| **`issues sync`** | `[ID]...`, `--repo OWNER/NAME`, `--dry-run`, `--json` | Carries each linked item (or the ones you name) to its GitHub issue: one `status:` and one `tier:` label, the owner as assignee when `people.json` gives a GitHub login, and closing the issue once the item is Done or Dropped on the default branch. Never writes an item: an issue closed or reopened against its item is printed as `drift`. Exits `1` when an issue could not be updated, `2` for an ID with no linked issue. |
 
 ## Slash commands (Claude Code) and loop skills (other tools)
 

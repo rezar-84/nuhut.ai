@@ -370,6 +370,8 @@ def _create_pr(project, branch, item_meta, summary_note):
     body = "Work-Item: %s\nTier: %s\n\n%s" % (
         item_meta["id"], item_meta.get("tier") or "2", summary_note
     )
+    if item_meta.get("issue"):
+        body += "\n\nCloses #%d" % item_meta["issue"]
     if shutil.which("gh"):
         pr = subprocess.run(
             ["gh", "pr", "create", "--head", branch, "--title", title, "--body", body],
