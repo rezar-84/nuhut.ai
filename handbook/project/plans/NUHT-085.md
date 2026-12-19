@@ -22,11 +22,17 @@ arrive, or decide that a site is ready for paid traffic.
    reads the filled template and exits 1 on an unticked item, a missing or failed arrival
    test, or one older than 7 days. The record states how the test was done, and only a real
    tap on a real device, found in each system, counts; an intercepted request is refused.
+   It records events sent and events found per system: at least 10 sent, all found in each.
+   Ten catches a system that loses half its events; a loss of a few percent can still pass,
+   which is what the weekly check is for.
    Budgets must fit the cap and a stop limit must be reachable before the campaign ends. It
    proves the record is complete, not that it is true.
 4. **Small additions.** Measurement plan: arrival test and standard click fields. CRO role:
    a zero is a tracking question first. Release runbook: repeat the arrival test after a
    release that touches tags, consent, links or the proxy.
+   Self-hosted analytics (reference file, from project experience): give each service its own
+   unique internal name on a shared network; the proxy checks the server's answer and logs
+   anything not stored; each week, look at the share of visits with events but no page view.
 5. **Installer.** A new fact, "marketed or measured", shown in the existing facts step and
    on by default when a project has both public content and a conversion goal. Marketing
    sites get it without a new prompt; other project types do not change.
@@ -93,7 +99,8 @@ then fill the template from what is already live. Existing event names stay.
 
 - The script passes on a complete sample with invented values and dates set relative to the
   day of the run. It fails when the arrival test is absent, 8 days old or intercepted, when
-  one system misses the tap, when budgets exceed the cap, when a stop limit cannot be
+  one system misses the tap, when fewer than 10 events were sent or a system has fewer than
+  were sent, when budgets exceed the cap, when a stop limit cannot be
   reached in time, and on one unticked item. `sdlc.py bite` proves the tests catch it.
 - Installer tests: a marketing site gets the template and skill; an API project does not.
 - Skill routing prompts, `validate.py` (word budgets) and a full `sdlc.py verify`.
