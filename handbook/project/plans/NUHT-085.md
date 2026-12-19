@@ -20,7 +20,10 @@ arrive, or decide that a site is ready for paid traffic.
    go in a reference file beside it, read only when needed.
 3. **`launch-check` is a script, not prose**, so it can fail. Standard library only. It
    reads the filled template and exits 1 on an unticked item, a missing or failed arrival
-   test, or one older than 7 days. It proves the record is complete, not that it is true.
+   test, or one older than 7 days. The record states how the test was done, and only a real
+   tap on a real device, found in each system, counts; an intercepted request is refused.
+   Budgets must fit the cap and a stop limit must be reachable before the campaign ends. It
+   proves the record is complete, not that it is true.
 4. **Small additions.** Measurement plan: arrival test and standard click fields. CRO role:
    a zero is a tracking question first. Release runbook: repeat the arrival test after a
    release that touches tags, consent, links or the proxy.
@@ -37,8 +40,28 @@ arrive, or decide that a site is ready for paid traffic.
 - **Cookieless does not mean exempt from consent.** The project's privacy decision governs.
 - **Recovery contacts are recorded as a role**, because a repository may be public.
 - **The early-click queue and per-site streams stay out** until proven on a live site.
-- **Platform claims need a dated official source** before they enter the reference file,
-  starting with whether an ad account's time zone can ever be changed.
+- **Platform claims carry a dated official source** in the reference file (table below).
+  Everything else is labelled as project experience.
+- **First-party analytics may be run by the agency** if the template names the owner and how
+  the client gets the data on exit. The brief says the client owns every account, but its
+  own example has the agency owning this one.
+
+## Platform sources
+
+Google help pages, reported by the requesting session as read on 2026-12-19. This session
+has not opened them; the build does before it quotes them.
+
+| Claim | Page under support.google.com |
+| --- | --- |
+| An ad account's currency cannot be changed after setup | `/google-ads/answer/9842104` |
+| Nor its time zone; a manager account can be reset once by Google, only to the east | `/google-ads/answer/17006726` |
+| Missing the advertiser verification deadline pauses the account | `/adspolicy/answer/15588490` |
+| "Presence or interest" is the default location setting; "Presence" is narrower | `/google-ads/answer/1722038` |
+| Up to 2x the daily budget in a day and 30.4x in a month, with exceptions | `/google-ads/answer/10486637` |
+| An "Incomplete" Performance Max asset group lacks the minimum assets to serve | `/google-ads/answer/14143250` |
+| Performance Max minimum assets and sizes | `/google-ads/answer/14528220` |
+
+The last two add a vendor check: no Performance Max asset group is "Incomplete" at launch.
 
 ## Files that change
 
@@ -68,8 +91,10 @@ then fill the template from what is already live. Existing event names stay.
 
 ## Verification
 
-- The script fails on a sample without an arrival test, on a stale one and on an unticked
-  item, and passes on a complete one; `sdlc.py bite` proves the tests catch it.
+- The script passes on a complete sample with invented values and dates set relative to the
+  day of the run. It fails when the arrival test is absent, 8 days old or intercepted, when
+  one system misses the tap, when budgets exceed the cap, when a stop limit cannot be
+  reached in time, and on one unticked item. `sdlc.py bite` proves the tests catch it.
 - Installer tests: a marketing site gets the template and skill; an API project does not.
 - Skill routing prompts, `validate.py` (word budgets) and a full `sdlc.py verify`.
 
