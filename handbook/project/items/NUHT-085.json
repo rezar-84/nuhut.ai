@@ -1,0 +1,22 @@
+{
+  "id": "NUHT-085",
+  "title": "Marketing and measurement setup as a standard part of new public websites",
+  "type": "feat",
+  "tier": "2",
+  "effort": "Lean",
+  "owner": "cro-analyst",
+  "status": "Parked",
+  "depends": [],
+  "touch": [],
+  "requires": [],
+  "created": "2026-12-19",
+  "updated": "2026-12-19",
+  "completed": "",
+  "summary": "Requested through another agent session on 2026-12-19. A marketing-setup template, an optional sdlc-marketing-setup skill (plan, audit, launch-check) and small additions to the measurement plan, CRO role and release runbook.",
+  "approvers": [],
+  "waiting_on": "rezar-84",
+  "park_reason": "Approve the scope and the open decisions in plans/NUHT-085.md",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": ""
+}
