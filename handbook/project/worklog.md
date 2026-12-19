@@ -33,7 +33,7 @@ last-reviewed: 2026-11-13
 ## NUHT-084 — GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits (touch: optional/extensions/github-issues, optional/runtime/sdlc.py, optional/runtime/dispatch.py, tests/unit, docs, README.md, CHANGELOG.md)
 
 **Date:** 2026-12-19 **Tier:** 1 **Effort:** Lean
-**Status:** Parked
+**Status:** Done (approved by `rezar-84`)
 **Approved:** rezar-84
 **Branch/commits:** `feat/NUHT-084-issues-sync` / `5f9f184..0a073f8`
 

@@ -5,7 +5,7 @@
   "tier": "1",
   "effort": "Lean",
   "owner": "software-engineer",
-  "status": "Parked",
+  "status": "Done",
   "depends": [],
   "touch": [
     "optional/extensions/github-issues",
@@ -19,20 +19,28 @@
   "requires": [],
   "created": "2026-12-19",
   "updated": "2026-12-19",
-  "completed": "",
+  "completed": "2026-12-19",
   "summary": "Close the gaps of the github-issues extension: nothing carried an item's status, tier, owner or completion back to its linked issue.",
   "approvers": [
     {
       "handle": "rezar-84",
       "login": "",
-      "source": "charter",
-      "commit": "",
-      "at": ""
+      "source": "local",
+      "commit": "cb831df922363617c6a48d0eb487fc69f6579a3f",
+      "at": "2026-12-19T11:48:26Z"
     }
   ],
-  "waiting_on": "rezar-84",
-  "park_reason": "merge approval (Tier 1): 0 of 1 (charter fallback)",
+  "waiting_on": "",
+  "park_reason": "",
   "unblock_by": "",
   "later_when": "",
-  "dropped_reason": ""
+  "dropped_reason": "",
+  "local_approvals": [
+    {
+      "handle": "rezar-84",
+      "commit": "cb831df922363617c6a48d0eb487fc69f6579a3f",
+      "at": "2026-12-19T11:48:26Z",
+      "as": "Rezar86"
+    }
+  ]
 }
