@@ -36,7 +36,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| NUHT-084 | GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits (touch: optional/extensions/github-issues, optional/runtime/sdlc.py, optional/runtime/dispatch.py, tests/unit, docs, README.md, CHANGELOG.md) | 1 (effort: Lean) | software-engineer |  | In progress |
 
 ## Next
 
@@ -64,6 +63,7 @@ proceed. See "Waiting on a human" in `../process/00-operating-model.md`.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Waiting on whom | For what decision | Since |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-084 | GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits (touch: optional/extensions/github-issues, optional/runtime/sdlc.py, optional/runtime/dispatch.py, tests/unit, docs, README.md, CHANGELOG.md) | 1 (effort: Lean) | software-engineer |  | Parked | rezar-84 | merge approval (Tier 1): 0 of 1 (charter fallback) | 2026-12-19 |
 | NUHT-074 | Lease TTL and renewal on refs/nuhut/claims/<ID> (touch: optional/runtime/claims.py, optional/runtime/dispatch.py, optional/runtime/sdlc.py) | 1 | architect |  | Parked | rezar-84 | Tier 1 plan approval: changes claim lease contract | 2026-11-30 |
 | NUHT-049 | ADR 0004: the kit records approvals; a system outside the agent's reach authenticates them (touch: handbook/project/adr/0004-trust-boundary.md, handbook/project/adr/README.md) | 1 | architect |  | Parked | rezar-84 | ADR decision: accept or reject the trust boundary (Tier 1 governance) | 2026-11-25 |
 | NUHT-037 | view --serve over the network: --host tailscale\|<ip>, access key in the link, read-only unless --allow-actions (touch: optional/runtime/view.py, docs/cli.md) | 1 | software-engineer |  | Parked | rezar-84 | Tier 1 by the charter (view --serve control plane), closed at Tier 2 by mistake: Tier 1 ship review and approval owed (NUHT-041 review finding 8) | 2026-11-23 |
