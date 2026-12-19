@@ -22,12 +22,13 @@ from `finish --commit` name the issue so GitHub closes it at merge.
 - `bite`: the new unit tests pass with the change and fail without it.
 - Security: gh runs with an argument list and no shell. Issue titles, bodies and comments are
   not read by sync. Labels outside the fixed `status:` and `tier:` set are never removed.
+- On real GitHub: `issues push NUHT-083` opened issue 4, `issues sync` created and set its
+  two labels, a second sync and a pull found nothing to do.
 - An unmerged branch cannot close an issue through sync: the default branch decides.
 
 ## Not checked
 
-- No write to a real GitHub issue. The unit tests use a fake gh; only the read queries and a
-  dry run with no linked items ran against this repository.
+- Closing and assigning on real GitHub. The unit tests cover both with a fake gh.
 - The GitHub Actions workflow in `docs/extensions.md` has not been run.
 
 ## Findings
@@ -45,4 +46,4 @@ from `finish --commit` name the issue so GitHub closes it at merge.
 | product-manager | Approve | Closes the status, completion and assignee gaps; comments are left out on purpose |
 | architect | Approve | The repository stays the source of truth; no new stored field or dependency |
 | security | Approve | No new untrusted text reaches the records; no token is read |
-| qa | Approve with comments | Failure, dry-run, drift and unmerged cases are tested; real GitHub writes are not |
+| qa | Approve with comments | Failure, dry-run, drift and unmerged cases are tested; real GitHub close and assign are not |

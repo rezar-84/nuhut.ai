@@ -57,7 +57,7 @@ Linked issues never learned that an item moved or finished. The repository stays
 
 ### Not done
 
-No write to a real GitHub issue yet; the documented Actions workflow is not enabled or run here; comments are not imported, on purpose.
+Closing and assigning are not tested on real GitHub (opening, linking and labelling are, on issue 4); the documented Actions workflow is not enabled or run here; comments are not imported, on purpose.
 
 ### Discovered
 
