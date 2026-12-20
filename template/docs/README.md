@@ -130,6 +130,7 @@ to hold project content.
 | `design-system.md` | `project/design-system.md` | A user interface exists |
 | `content-seo-plan.md` | `project/content-seo-plan.md` | Public discoverable content exists |
 | `measurement-plan.md` | `project/measurement-plan.md` | Success is measured by user behaviour |
+| `marketing-setup.md` | `project/marketing-setup.md` | A public site will be marketed or run ads |
 | `security-privacy.md` | `project/security-privacy.md` | Always, even if the answer is "no user data" |
 | `threat-model.md` | `project/threat-model.md` | Auth, tenancy, payments, PII, or public exposure |
 | `test-plan.md` | `project/test-plan.md` | Always |

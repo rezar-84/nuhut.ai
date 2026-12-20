@@ -61,6 +61,8 @@ The minimum set proving the release is alive. Run every time; automate where pos
 - [ ] _(The TLS certificate is valid and not near expiry; HTTP redirects to HTTPS without a loop.)_
 - [ ] _(Search-engine ownership verification and analytics tags are still present, where
       the project uses them.)_
+- [ ] _(If the release touched tags, consent, links or an analytics proxy: the arrival test
+      in `marketing-setup.md` was repeated and passed.)_
 - [ ] _(Health, error rate, and latency within normal range.)_
 
 ## Monitoring window

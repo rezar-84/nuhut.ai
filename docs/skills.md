@@ -3,7 +3,7 @@
 The model-invoked skills, and when each is installed.
 
 
-`optional/skills/` is a catalogue of twenty-four skills that make the process fire on its own.
+`optional/skills/` is a catalogue of twenty-five skills that make the process fire on its own.
 The slash commands wait to be typed; skills are model-invoked — the agent loads one when the
 situation its description names actually appears.
 
@@ -19,6 +19,7 @@ situation its description names actually appears.
 | `sdlc-accessibility-audit` | UI is added or changed | there is an interface |
 | `sdlc-design-review` | screens, components, or tokens change | there is a visual interface |
 | `sdlc-content-seo` | public pages, copy, routes, or metadata change | content is public |
+| `sdlc-marketing-setup` | measurement is planned or audited, or a site is about to launch or run ads | it is marketed or measured: on by default with public content and a conversion goal. Its `launch_check.py` fails until events are shown to arrive |
 | `sdlc-privacy-review` | forms, analytics, tracking, logs, or claims change | personal data is held |
 | `sdlc-threat-model` | auth, uploads, payments, or an external interface appears | data is held, or it deploys |
 | `sdlc-release` | shipping to a real environment | it deploys |

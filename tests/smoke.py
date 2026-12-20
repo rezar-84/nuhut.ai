@@ -2585,6 +2585,8 @@ def test_role_and_skill_selection():
                                   "ux-designer", "accessibility", "brand-designer",
                                   "copywriter", "seo", "cro-analyst", "devops-sre"],
           str(site.active_roles()))
+    check("a project that is not marketed gets no marketing skill",
+          "sdlc-marketing-setup" not in site.chosen_skills(), str(site.chosen_skills()))
     check("content site gains no engineering skills",
           not [n for n in site.chosen_skills()
                if n in ("sdlc-eval-gate", "sdlc-data-contract", "sdlc-perf-budget",

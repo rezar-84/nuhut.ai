@@ -1,6 +1,6 @@
 # Skills
 
-Twenty-four skills that make the process fire on its own. The `/sdlc-*` slash commands in
+Twenty-five skills that make the process fire on its own. The `/sdlc-*` slash commands in
 `../claude-commands/` wait to be typed; these are **model-invoked** — the agent reads the
 `description` in each `SKILL.md` frontmatter and loads the skill when the situation it
 describes appears. The two are complements, not duplicates: the commands drive the loop,
@@ -24,6 +24,7 @@ window.
 | `sdlc-accessibility-audit` | there is an interface |
 | `sdlc-design-review` | there is a visual interface |
 | `sdlc-content-seo` | content is publicly discoverable |
+| `sdlc-marketing-setup` | it is marketed or measured (on by default with public content and a conversion goal) |
 | `sdlc-privacy-review` | personal data is held |
 | `sdlc-threat-model` | personal data is held, or it deploys somewhere |
 | `sdlc-release` | it deploys somewhere you operate |

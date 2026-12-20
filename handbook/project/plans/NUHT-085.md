@@ -4,7 +4,7 @@
 launch check moves into the runtime.
 **Owner:** cro-analyst
 **Effort:** Lean
-**Status:** proposed; no build before the owner approves the scope
+**Status:** scope approved by rezar-84 in chat on 2026-12-20, on by default as recommended
 
 ## Problem
 
@@ -54,8 +54,8 @@ arrive, or decide that a site is ready for paid traffic.
 
 ## Platform sources
 
-Google help pages, reported by the requesting session as read on 2026-12-19. This session
-has not opened them; the build does before it quotes them.
+Google help pages, opened and checked on 2026-12-20. All support the claim; the spending
+limits are stated only "for most campaigns", and the reference file says so.
 
 | Claim | Page under support.google.com |
 | --- | --- |
@@ -80,15 +80,22 @@ The last two add a vendor check: no Performance Max asset group is "Incomplete" 
 - `optional/skills/README.md`
 - `install.py`
 - `docs/skills.md`
+- `docs/design.md`
 - `tests/smoke.py`
+- `tests/skill-routing.json`
 - `tests/unit/test_marketing_setup.py` (new)
 - `CHANGELOG.md`
-- the matching files under `handbook/`
 
-## Open decisions for the owner
+`handbook/` is not edited: its hashes are in `.ai-sdlc/manifest.json`, which only a person
+changes, and this repository is not a marketed site. The next kit upgrade brings it in.
 
-1. Approve this scope.
-2. On by default for public sites with a conversion goal (recommended), or always ask.
+## Found while building
+
+- Every template installs in every project, so only the skill and the suggestion to write the
+  record follow the new fact.
+- A non-interactive install (`-y`) declares no facts, so it does not add the skill.
+- The launch check also refuses more events found than sent (a double count), a deleted
+  checklist item, and amounts such as `1.500` that people read differently.
 
 ## Adoption by existing sites
 
@@ -102,7 +109,7 @@ then fill the template from what is already live. Existing event names stay.
   one system misses the tap, when fewer than 10 events were sent or a system has fewer than
   were sent, when budgets exceed the cap, when a stop limit cannot be
   reached in time, and on one unticked item. `sdlc.py bite` proves the tests catch it.
-- Installer tests: a marketing site gets the template and skill; an API project does not.
+- Installer tests: a marketing site gets the skill; an API project does not.
 - Skill routing prompts, `validate.py` (word budgets) and a full `sdlc.py verify`.
 
 ## Rollback

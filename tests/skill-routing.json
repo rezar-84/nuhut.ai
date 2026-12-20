@@ -23,6 +23,8 @@
    "negative": [{"prompt": "run the release go no-go", "owner": "sdlc-release"}, {"prompt": "write the ADR for the hosting change", "owner": "sdlc-adr"}]},
  "sdlc-managed-platform": {"positive": ["this repo is synced with Lovable, which files can I edit", "we build on Replit, how do deploys and history rewrites work", "the project lives in Bolt and Firebase Studio"],
    "negative": [{"prompt": "prepare the production release and rollback", "owner": "sdlc-release"}, {"prompt": "check the crawler rate limit", "owner": "sdlc-scrape-compliance"}]},
+ "sdlc-marketing-setup": {"positive": ["is this website ready to run ads", "set up the tag manager and conversion events for the new marketing site", "phone taps show zero conversions, audit whether they reach analytics"],
+   "negative": [{"prompt": "review page titles, headings and structured data", "owner": "sdlc-content-seo"}, {"prompt": "which personal data does the signup form collect", "owner": "sdlc-privacy-review"}]},
  "sdlc-migration": {"positive": ["plan the schema migration that drops a column", "backfill historical rows after adding a constraint", "rename a database column without downtime"],
    "negative": [{"prompt": "a field in the analytics dataset is renamed", "owner": "sdlc-data-contract"}, {"prompt": "record why we chose Postgres", "owner": "sdlc-adr"}]},
  "sdlc-perf-budget": {"positive": ["is this query fast enough for the performance budget", "we added an external call on the hot path, check latency", "claim: the new cache makes it cheaper and more scalable"],

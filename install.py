@@ -922,7 +922,7 @@ def print_list(topic):
     elif topic == "types":
         print("Project types (asked by the guided setup; several can apply):\n")
         for i, label in enumerate(PROJECT_TYPES, 1):
-            facts = ", ".join(TYPE_FACTS.get(i, ())) or "-"
+            facts = ", ".join(f for f in FACT_IDS if f in facts_for([i])) or "-"
             print("  %2d  %-52s %s" % (i, label, facts))
         print("\nThe facts on the right decide which roles review the work and which skills install.")
     elif topic == "sections":
@@ -1171,7 +1171,17 @@ TYPE_FACTS = {
     12: (),
 }
 FACT_IDS = ("ui", "visual", "public", "deploy", "pii", "conv",
-            "data", "ai", "dist", "infra", "acquire")
+            "data", "ai", "dist", "infra", "acquire", "market")
+
+
+def facts_for(types):
+    """The facts the project types imply. `market` belongs to no single type: it follows
+    from public content together with a conversion goal, whichever types bring them."""
+    found = {fid for t in types for fid in TYPE_FACTS.get(t, ())}
+    if {"public", "conv"} <= found:
+        found.add("market")
+    return found
+
 
 FACT_LABELS = {
     "ui": "interface of any kind (incl. CLI)",
@@ -1185,6 +1195,7 @@ FACT_LABELS = {
     "dist": "several services, or asynchronous messaging",
     "infra": "this repository provisions infrastructure",
     "acquire": "fetches data from third-party sources",
+    "market": "marketed or measured (ads, campaigns, analytics)",
 }
 
 SKILL_RULES = (
@@ -1207,6 +1218,9 @@ SKILL_RULES = (
      "no visual interface"),
     ("sdlc-content-seo", "public", "content is publicly discoverable",
      "nothing is publicly discoverable"),
+    ("sdlc-marketing-setup", "market",
+     "conversions must be shown to arrive before the site launches or runs ads",
+     "this project is not marketed or measured"),
     ("sdlc-privacy-review", "pii", "personal data is held or processed",
      "no personal data held"),
     ("sdlc-threat-model", "pii_or_deploy", "there is an exposed or data-holding surface to model",
@@ -2465,10 +2479,11 @@ def after_dest(w, value):
 
 
 def after_types(w, types):
+    implied = facts_for(types)
     for fid in FACT_IDS:
         if fid in w.explicit:
             continue
-        w.a[fid] = any(fid in TYPE_FACTS.get(t, ()) for t in types)
+        w.a[fid] = fid in implied
 
 
 def after_stack_ok(w, value):
@@ -5610,6 +5625,8 @@ def report(w, inst, skills, tailored):
             rec.append("content-seo-plan")
         if w.fact("conv"):
             rec.append("measurement-plan")
+        if w.fact("market"):
+            rec.append("marketing-setup")
         if w.fact("pii"):
             rec += ["security-privacy", "threat-model"]
         if w.fact("deploy"):

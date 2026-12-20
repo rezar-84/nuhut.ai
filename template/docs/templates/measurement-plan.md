@@ -32,6 +32,8 @@ Where drop-off is currently known, record it — that is where changes should be
 
 - **Naming:** _(one convention, project-wide — e.g. `object_action` in past tense)_
 - **Required properties on every event:** _(session, surface, locale, version…)_
+- **On every click:** _(placement from one fixed list, link text, page path, page type,
+  locale, device, campaign; label every button, so none falls back to a generic name)_
 - **Never in a payload:** personal data, credentials, free-text a user typed, anything
   identifying beyond what the privacy notice permits (`../roles/privacy-legal.md`).
 - **Where events go:** _(destination, and who can query them)_
@@ -48,6 +50,8 @@ Part of the Definition of Done for anything on a measured surface:
 
 - [ ] Every funnel step emits its event, exactly once, with the documented payload.
 - [ ] Verified firing in the real environment, not a mock.
+- [ ] **Arrival test passed:** real actions on a real device were found in every analytics
+      system. Sent is not the same as received (`marketing-setup.md` has the record).
 - [ ] The funnel is queryable end to end.
 - [ ] Baseline captured before the change.
 - [ ] Someone is named to look at it after launch, on a stated date.
