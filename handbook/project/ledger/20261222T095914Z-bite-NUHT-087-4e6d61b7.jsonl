@@ -1,0 +1,1 @@
+{"command": "python3 -m unittest discover -s tests/unit -p test_issues_sync.py", "commit": "3b7ef2d8b8bb267841e64011411d6ab9a6f43edd", "dirty": false, "exit_code": 0, "item": "NUHT-087", "output_sha256": "", "result": "Verified: pass", "run": "20261222T095914Z-bite", "stage": "bite", "time": "2026-12-22T09:59:14Z"}

@@ -3385,7 +3385,10 @@ def test_guided_setup():
     check("full: local ignore goes to .git/info/exclude",
           ".ai-sdlc/" in read(d, ".git/info/exclude"))
     check("full: starter CI written", os.path.exists(os.path.join(d, ".github", "workflows", "quality.yml")))
-    check("full: slash command count is not hardcoded", "Install the 8 /sdlc-* slash commands" in log)
+    n_commands = len([f for f in os.listdir(os.path.join(ROOT, "optional", "claude-commands"))
+                      if f.endswith(".md")])
+    check("full: slash command count is not hardcoded",
+          "Install the %d /sdlc-* slash commands" % n_commands in log, str(n_commands))
     shutil.rmtree(d, ignore_errors=True)
 
     # Help: short by default, everything on request, values listable.
