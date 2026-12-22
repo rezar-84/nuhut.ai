@@ -1,0 +1,1 @@
+- 2026-12-22 · NUHT-085 · Marketing and measurement setup as a standard part of new public websites · effort: Lean · changed: CHANGELOG.md, docs/design.md, docs/skills.md (+13) · verified: 20261222T101642Z: pass lint,unit,build · commits: f301e35 173c73a ec8a18a c6dcb38 ef02070
