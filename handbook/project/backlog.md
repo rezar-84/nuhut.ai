@@ -36,7 +36,6 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| NUHT-085 | Marketing and measurement setup as a standard part of new public websites | 2 (effort: Lean) | cro-analyst |  | In progress |
 
 ## Next
 
@@ -86,6 +85,8 @@ permanent record, and the entry is found by ID.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-087 | /sdlc-issues: GitHub issue intake command, and pull notes for unlinked item IDs | 2 | software-engineer |  | Done | 2026-12-22 |
+| NUHT-085 | Marketing and measurement setup as a standard part of new public websites | 2 (effort: Lean) | cro-analyst |  | Done | 2026-12-22 |
 | NUHT-084 | GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits (touch: optional/extensions/github-issues, optional/runtime/sdlc.py, optional/runtime/dispatch.py, tests/unit, docs, README.md, CHANGELOG.md) | 1 (effort: Lean) | software-engineer |  | Done | 2026-12-19 |
 | NUHT-082 | Fix config --token-saving off fallback, sharded rotate-worklog, and self-hosted kit manifest/worklog drift (touch: optional/runtime/sdlc.py, optional/runtime/finish.py, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .claude/commands/sdlc-finish.md, .agents/skills/sdlc-finish/SKILL.md, handbook/process/05-change-control.md, handbook/process/10-multi-agent.md, handbook/project/, tests/unit/test_hardening.py) | 1 (effort: Lean) | architect |  | Done | 2026-12-09 |
 | NUHT-080 | Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile (touch: tests/smoke.py, tests/unit/test_verify_multi_item.py, optional/runtime/, install.py, template/docs/, optional/claude-commands/, optional/skills/, validate.py, handbook/CARD.md, handbook/process/00-operating-model.md, handbook/project/adr/0005-compact-lean-defaults.md, handbook/project/charter.md, .claude/, .agents/, .github/workflows/ci.yml, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, docs/cli.md, docs/install.md, docs/harnesses.md, README.md, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .ai-sdlc/profile.json) | 1 (effort: Normal) | performance-engineer |  | Done | 2026-12-08 |

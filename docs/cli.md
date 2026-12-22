@@ -144,6 +144,7 @@ keeps running. See [extensions.md](extensions.md#add-a-command).
 | `/sdlc-finish <ID>` | Run `sdlc.py finish`, supply what it lists as owed, fill the drafted worklog entry, then the closing work no script can |
 | `/sdlc-log <ID>` | Close the item by hand: worklog, backlog, docs it falsified, ADR, spec change applied |
 | `/sdlc-doctor` | Audit the records, mechanically then by judgment |
+| `/sdlc-issues [--label <label>]` | Take new GitHub issues in as Parked items through `issues pull`, flag likely duplicates, read each report, suggest severity, tier and owner, and ask the person to do, defer or drop each one |
 | `/sdlc-slop [strict] [path]` | Run `sdlc.py slop`, then rewrite what it and a read-through find. Not a loop step; other tools use the `sdlc-slop-filter` skill |
 
 Tools whose `/` menu lists skills (Codex, Cursor, Gemini CLI, Copilot, Antigravity) get the

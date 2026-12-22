@@ -168,7 +168,7 @@ The runtime, `python3 .ai-sdlc/bin/sdlc.py <command>` (each has `-h` with exampl
 | **Extension commands** | `issues pull` park GitHub issues that no item maps to · `issues push` open issues for the items you name · `issues sync` carry status, tier, owner and completion to linked issues (the `github-issues` built-in, through `gh`) |
 
 In Claude Code: `/sdlc-plan`, `/sdlc-build`, `/sdlc-verify`, `/sdlc-review`, `/sdlc-finish`, `/sdlc-log`,
-`/sdlc-doctor`, `/sdlc-slop`. Every flag: [command reference](docs/cli.md).
+`/sdlc-doctor`, `/sdlc-issues`, `/sdlc-slop`. Every flag: [command reference](docs/cli.md).
 
 ## Works with
 
@@ -179,6 +179,7 @@ the git hooks and CI work with all of them.
 | --- | --- | --- | --- |
 | Plan, build, verify, review, log | `/sdlc-plan` … `/sdlc-log` | the `sdlc-plan` … `sdlc-log` skills | `AGENTS.md` |
 | Audit the records | `/sdlc-doctor` | the `sdlc-doctor` skill | `sdlc.py doctor` |
+| Take in GitHub issues | `/sdlc-issues` | ask for the `sdlc-issues` step | `sdlc.py issues pull` |
 
 As a Claude Code plugin, for the `/sdlc-*` commands in every project:
 `/plugin marketplace add rezar-84/nuhut.ai` then `/plugin install ai-sdlc@ai-sdlc`.

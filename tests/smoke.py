@@ -285,7 +285,7 @@ def test_custom_docs_dir():
     d = tempfile.mkdtemp(prefix="sdlc-custom-")
     code, out = run([d, "ACME", "-y", "--docs-dir", "handbook"])
     installed = [read(d, "AGENTS.md")]
-    for name in ("sdlc-build.md", "sdlc-doctor.md", "sdlc-finish.md", "sdlc-log.md", "sdlc-plan.md", "sdlc-review.md", "sdlc-verify.md"):
+    for name in ("sdlc-build.md", "sdlc-doctor.md", "sdlc-finish.md", "sdlc-issues.md", "sdlc-log.md", "sdlc-plan.md", "sdlc-review.md", "sdlc-verify.md"):
         installed.append(read(d, ".claude/commands/%s" % name))
     check("exit 0", code == 0)
     check("contract and commands use custom path",
@@ -3387,7 +3387,10 @@ def test_guided_setup():
     check("full: local ignore goes to .git/info/exclude",
           ".ai-sdlc/" in read(d, ".git/info/exclude"))
     check("full: starter CI written", os.path.exists(os.path.join(d, ".github", "workflows", "quality.yml")))
-    check("full: slash command count is not hardcoded", "Install the 8 /sdlc-* slash commands" in log)
+    n_commands = len([f for f in os.listdir(os.path.join(ROOT, "optional", "claude-commands"))
+                      if f.endswith(".md")])
+    check("full: slash command count is not hardcoded",
+          "Install the %d /sdlc-* slash commands" % n_commands in log, str(n_commands))
     shutil.rmtree(d, ignore_errors=True)
 
     # Help: short by default, everything on request, values listable.

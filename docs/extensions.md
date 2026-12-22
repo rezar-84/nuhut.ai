@@ -308,8 +308,13 @@ The `github-issues` built-in extension adds `sdlc.py issues pull`,
 [`gh` CLI](https://cli.github.com), which does the network calls and holds the login.
 Nuhut never reads a token. Install `gh` and run `gh auth login` first.
 
+In Claude Code, `/sdlc-issues` runs the whole intake: the dry run, the import, a read of
+each report, and a suggested severity, tier and owner for the person to accept, defer or
+drop. An issue whose title names an item but is parked anyway gets a `note:` line saying
+why: its author is not in `people.json`, or the item is not in this checkout.
+
 ```sh
-python3 .ai-sdlc/bin/sdlc.py issues pull --dry-run        # what would be parked or linked
+python3 .ai-sdlc/bin/sdlc.py issues pull --dry-run        # what would be parked or linked, and why not
 python3 .ai-sdlc/bin/sdlc.py issues pull                  # park the issues no item maps to
 python3 .ai-sdlc/bin/sdlc.py issues pull --label triage --state all --limit 200
 python3 .ai-sdlc/bin/sdlc.py issues push ACME-12 ACME-14  # open issues for these items
