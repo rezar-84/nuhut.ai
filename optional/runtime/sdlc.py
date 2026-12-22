@@ -5336,6 +5336,10 @@ def commit_finish_records(project, item, status):
     agent, model = identity(None, None, project)
     tags = [("Work-Item", item)] + ([("Agent", "human")] if agent == "unknown" else
                                     [("Agent", agent), ("Model", model)])
+    issue = (runtime_module("shards").load_item(project, item) or {}).get("issue")
+    if issue and status == "Done":
+        # GitHub closes the linked issue once this commit reaches the default branch.
+        tags.append(("Closes", "#%d" % issue))
     message = "chore(%s): finish records (%s)\n\n%s" % (
         item, status, "\n".join("%s: %s" % pair for pair in tags))
     proc = subprocess.run(["git", "add", "--"] + paths, cwd=project.root,

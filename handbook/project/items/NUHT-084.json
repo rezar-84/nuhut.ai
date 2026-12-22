@@ -1,0 +1,46 @@
+{
+  "id": "NUHT-084",
+  "title": "GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits",
+  "type": "feat",
+  "tier": "1",
+  "effort": "Lean",
+  "owner": "software-engineer",
+  "status": "Done",
+  "depends": [],
+  "touch": [
+    "optional/extensions/github-issues",
+    "optional/runtime/sdlc.py",
+    "optional/runtime/dispatch.py",
+    "tests/unit",
+    "docs",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "requires": [],
+  "created": "2026-12-19",
+  "updated": "2026-12-19",
+  "completed": "2026-12-19",
+  "summary": "Close the gaps of the github-issues extension: nothing carried an item's status, tier, owner or completion back to its linked issue.",
+  "approvers": [
+    {
+      "handle": "rezar-84",
+      "login": "",
+      "source": "local",
+      "commit": "cb831df922363617c6a48d0eb487fc69f6579a3f",
+      "at": "2026-12-19T11:48:26Z"
+    }
+  ],
+  "waiting_on": "",
+  "park_reason": "",
+  "unblock_by": "",
+  "later_when": "",
+  "dropped_reason": "",
+  "local_approvals": [
+    {
+      "handle": "rezar-84",
+      "commit": "cb831df922363617c6a48d0eb487fc69f6579a3f",
+      "at": "2026-12-19T11:48:26Z",
+      "as": "Rezar86"
+    }
+  ]
+}

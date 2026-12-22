@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "github-issues",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "nuhut": "builtin",
-  "description": "GitHub Issues sync through gh: `sdlc.py issues pull` parks unmapped issues as items, `sdlc.py issues push` opens issues for items you name",
+  "description": "GitHub Issues sync through gh: `sdlc.py issues pull` parks unmapped issues as items, `sdlc.py issues push` opens issues for items you name, `sdlc.py issues sync` carries status, tier, owner and completion to linked issues",
   "overrides": null,
   "provides": {
     "commands": [

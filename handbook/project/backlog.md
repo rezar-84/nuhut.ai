@@ -45,6 +45,7 @@ Agreed, not started. Ordered by priority.
 | --- | --- | --- | --- | --- | --- |
 | NUHT-062 | 6.0 retro ship-review follow-ups (release resumability, semver, deploy ledger durability) | 2 | devops-sre |  | Ready |
 | NUHT-072 | Audit work-item shape: whole-project role audits with templates and review naming (touch: optional/runtime/sdlc.py) | 2 | software-engineer |  | Ready |
+| NUHT-083 | Warm doctor speed check fails on a loaded machine in serial runs (touch: tests/smoke.py) (touch: tests/smoke.py) | 3 (effort: Lean) | qa |  | Ready |
 
 ## Blocked
 
@@ -84,6 +85,7 @@ permanent record, and the entry is found by ID.
 
 | ID | Task | Tier | Owner role | Depends on | Status | Completed |
 | --- | --- | --- | --- | --- | --- | --- |
+| NUHT-084 | GitHub Issues: issues sync (labels, assignee, close) and Closes #N on PRs and finish commits (touch: optional/extensions/github-issues, optional/runtime/sdlc.py, optional/runtime/dispatch.py, tests/unit, docs, README.md, CHANGELOG.md) | 1 (effort: Lean) | software-engineer |  | Done | 2026-12-19 |
 | NUHT-082 | Fix config --token-saving off fallback, sharded rotate-worklog, and self-hosted kit manifest/worklog drift (touch: optional/runtime/sdlc.py, optional/runtime/finish.py, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .claude/commands/sdlc-finish.md, .agents/skills/sdlc-finish/SKILL.md, handbook/process/05-change-control.md, handbook/process/10-multi-agent.md, handbook/project/, tests/unit/test_hardening.py) | 1 (effort: Lean) | architect |  | Done | 2026-12-09 |
 | NUHT-080 | Speed & token-burn optimisation: parallel smoke CI, multi-item verify --item, compact+Lean defaults, lean skill prompts + skill budget check, and benchmark --profile (touch: tests/smoke.py, tests/unit/test_verify_multi_item.py, optional/runtime/, install.py, template/docs/, optional/claude-commands/, optional/skills/, validate.py, handbook/CARD.md, handbook/process/00-operating-model.md, handbook/project/adr/0005-compact-lean-defaults.md, handbook/project/charter.md, .claude/, .agents/, .github/workflows/ci.yml, benchmarks/kit-value/run.py, benchmarks/kit-value/README.md, docs/cli.md, docs/install.md, docs/harnesses.md, README.md, .ai-sdlc/bin/, .ai-sdlc/manifest.json, .ai-sdlc/profile.json) | 1 (effort: Normal) | performance-engineer |  | Done | 2026-12-08 |
 | NUHT-079 | Path B debloat & cross-model hardening: fast verify (<30s), owed plan-check, guarded Commands rows, design-stage plan review, duplicate-ID merge guard, lease cleanup, and routing.py cleanup (touch: handbook/project/charter.md, optional/runtime/routing.py, optional/runtime/finish.py, optional/runtime/sdlc.py, optional/runtime/shards.py, tests/unit/test_model_economy.py, tests/unit/test_hardening.py, .ai-sdlc/bin/) | 1 | architect |  | Done | 2026-12-08 |

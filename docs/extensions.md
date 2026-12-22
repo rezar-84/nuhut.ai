@@ -303,8 +303,8 @@ python3 .ai-sdlc/bin/sdlc.py notify --test     # send a test event; exit 1 if no
 
 ## GitHub issues
 
-The `github-issues` built-in extension adds `sdlc.py issues pull` and
-`sdlc.py issues push`. They map GitHub issues to work items through the
+The `github-issues` built-in extension adds `sdlc.py issues pull`,
+`sdlc.py issues push` and `sdlc.py issues sync`. They map GitHub issues to work items through the
 [`gh` CLI](https://cli.github.com), which does the network calls and holds the login.
 Nuhut never reads a token. Install `gh` and run `gh auth login` first.
 
@@ -314,7 +314,9 @@ python3 .ai-sdlc/bin/sdlc.py issues pull                  # park the issues no i
 python3 .ai-sdlc/bin/sdlc.py issues pull --label triage --state all --limit 200
 python3 .ai-sdlc/bin/sdlc.py issues push ACME-12 ACME-14  # open issues for these items
 python3 .ai-sdlc/bin/sdlc.py issues push --all --dry-run  # every open item without one
-python3 .ai-sdlc/bin/sdlc.py render                       # refresh backlog.md afterwards
+python3 .ai-sdlc/bin/sdlc.py issues sync --dry-run        # what would change on linked issues
+python3 .ai-sdlc/bin/sdlc.py issues sync                  # labels, assignee, close
+python3 .ai-sdlc/bin/sdlc.py render                       # refresh backlog.md after a pull
 ```
 
 - **The link.** An item's shard holds the issue number in `issue`, for example
@@ -337,8 +339,89 @@ python3 .ai-sdlc/bin/sdlc.py render                       # refresh backlog.md a
   backlog. pull never reads the issue body. It cuts each title to one line of at most 120
   characters, with no escape sequences, control or invisible format characters and no
   `|`. Each import is Parked until a person triages it.
+- **sync** takes the repository as the source of truth and updates each linked issue:
+  - one `status:<status>` and one `tier:<n>` label, created when missing. It removes only
+    labels from that fixed set;
+  - the item's owner as an assignee, when `people.json` gives them a GitHub login. It never
+    unassigns anyone;
+  - closed when the item is Done (`completed`) or Dropped (`not planned`) on the default
+    branch. Done on an unmerged branch is printed as `waiting`.
+
+  An issue closed while its item is open, or reopened after its item closed, is printed as
+  `drift` and left alone. sync never changes an item.
+- **Closing at merge.** For an item with a linked issue, `dispatch --pr` writes `Closes #N`
+  in the pull request, and `finish --commit` adds a `Closes: #N` trailer when the item is
+  Done. GitHub closes the issue when either reaches the default branch.
+- **Comments stay on GitHub.** Anyone can write one, and agents read the records.
 - `--repo OWNER/NAME` picks a repository other than the one `gh` finds in this
-  directory. `--json` prints what was created, linked and skipped.
+  directory. The shard keeps only the number, so use one issue repository per project;
+  `Closes #N` always means an issue in the repository the commit is in. `--json` prints what was created, linked and skipped.
+
+### Running it from GitHub Actions
+
+Nothing runs by itself until you add a workflow. This one syncs on every push to the
+default branch, and once a day opens a pull request with newly parked issues. Save it as
+`.github/workflows/nuhut-issues.yml`, change `main` and `docs/` if yours differ, and turn on
+**Allow GitHub Actions to create and approve pull requests** in the repository's Actions
+settings. GitHub does not start other workflows for a pull request opened with this token:
+close and reopen it to run your checks.
+
+```yaml
+name: Nuhut issues
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: nuhut-issues-${{ github.event_name }}
+jobs:
+  sync:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .ai-sdlc/bin/sdlc.py issues sync
+  inbox:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Park new issues and open a pull request
+        run: |
+          # One inbox at a time: an unmerged one already holds these issues.
+          open=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("nuhut-inbox-"))] | length')
+          [ "$open" = 0 ] || exit 0
+          python3 .ai-sdlc/bin/sdlc.py issues pull --json > "$RUNNER_TEMP/pull.json"
+          id=$(jq -r '(.created + .linked)[0].item // empty' "$RUNNER_TEMP/pull.json")
+          [ -n "$id" ] || exit 0
+          python3 .ai-sdlc/bin/sdlc.py render
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="nuhut-inbox-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add docs/project
+          git commit -m "chore($id): park new GitHub issues" -m "Work-Item: $id"
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "Park new GitHub issues" --body "Triage each item: Ready, Deferred or Dropped."
+```
 
 ### Other trackers
 
