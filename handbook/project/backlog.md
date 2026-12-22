@@ -36,6 +36,7 @@ is prioritised.
 
 | ID | Task | Tier | Owner role | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
+| NUHT-087 | /sdlc-issues: GitHub issue intake command, and pull notes for unlinked item IDs | 2 | software-engineer |  | In progress |
 
 ## Next
 

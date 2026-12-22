@@ -285,7 +285,7 @@ def test_custom_docs_dir():
     d = tempfile.mkdtemp(prefix="sdlc-custom-")
     code, out = run([d, "ACME", "-y", "--docs-dir", "handbook"])
     installed = [read(d, "AGENTS.md")]
-    for name in ("sdlc-build.md", "sdlc-doctor.md", "sdlc-finish.md", "sdlc-log.md", "sdlc-plan.md", "sdlc-review.md", "sdlc-verify.md"):
+    for name in ("sdlc-build.md", "sdlc-doctor.md", "sdlc-finish.md", "sdlc-issues.md", "sdlc-log.md", "sdlc-plan.md", "sdlc-review.md", "sdlc-verify.md"):
         installed.append(read(d, ".claude/commands/%s" % name))
     check("exit 0", code == 0)
     check("contract and commands use custom path",

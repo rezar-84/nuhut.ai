@@ -78,7 +78,9 @@ class FakeGitHub(object):
         return ""
 
 
-class IssuesSyncTest(unittest.TestCase):
+class RepoCase(unittest.TestCase):
+    """A temporary project and a fake gh; no tests of its own."""
+
     def setUp(self):
         self.repo = tempfile.mkdtemp(prefix="nuhut-sync-")
         self.addCleanup(shutil.rmtree, self.repo, True)
@@ -118,6 +120,8 @@ class IssuesSyncTest(unittest.TestCase):
             code = issues.cmd_sync(sdlc, sdlc.Project(self.repo), opts)
         return code, (json.loads(out.getvalue()) if out.getvalue() else None), err.getvalue()
 
+
+class IssuesSyncTest(RepoCase):
     def test_labels_follow_the_item_and_others_stay(self):
         self.item("SYN-1", 1, status="In progress", tier="1")
         self.commit()
@@ -220,6 +224,48 @@ class IssuesSyncTest(unittest.TestCase):
                     mock.patch.object(dispatch.shutil, "which", return_value="gh"):
                 dispatch._create_pr(mock.Mock(root=self.repo), "b", item, "note")
             self.assertEqual("Closes #7" in run.call_args[0][0][-1], want)
+
+
+class IssuesPullNoteTest(RepoCase):
+    """pull says why an issue whose title names an item was parked instead of linked."""
+
+    def pull(self, dry):
+        opts = argparse.Namespace(repo=None, json=True, dry_run=dry, state="open", limit=100,
+                                  label=[])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = issues.cmd_pull(sdlc, sdlc.Project(self.repo), opts)
+        return code, json.loads(out.getvalue())
+
+    def reported(self, number, title, login):
+        self.gh.add(number)
+        self.gh.issues[number].update(title=title, author={"login": login}, url="", labels=[])
+
+    def test_a_trusted_author_links_and_others_get_a_note(self):
+        self.item("SYN-1")
+        self.commit()
+        self.reported(5, "SYN-1: crash on save", "sam-gh")
+        self.reported(6, "SYN-1: crash on save", "stranger")
+        self.reported(7, "SYN-9: from another branch", "sam-gh")
+        self.reported(8, "plain report", "stranger")
+        code, res = self.pull(dry=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(res["linked"], [{"issue": 5, "item": "SYN-1"}])
+        notes = dict((c["issue"], c.get("note", "")) for c in res["created"])
+        self.assertIn("may duplicate SYN-1", notes[6])
+        self.assertIn("stranger", notes[6])
+        self.assertIn("not in this checkout's backlog", notes[7])
+        self.assertEqual(notes[8], "")
+
+    def test_the_note_reaches_the_parked_item(self):
+        self.item("SYN-1")
+        self.commit()
+        self.reported(6, "SYN-1: crash on save", "stranger")
+        code, res = self.pull(dry=False)
+        self.assertEqual(code, 0)
+        saved = shards.merged_items(sdlc.Project(self.repo))[res["created"][0]["item"]]
+        self.assertIn("may duplicate SYN-1", saved["park_reason"])
+        self.assertEqual(saved["status"], "Parked")
 
 
 if __name__ == "__main__":

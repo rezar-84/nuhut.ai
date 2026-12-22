@@ -147,6 +147,19 @@ def _render_hint(runtime, project, changed, dry_run):
               % project.docs)
 
 
+def _unlinked_note(named_id, items, login):
+    """Why an issue whose title names an item ID was not linked to it, so a duplicate is
+    seen before it is triaged. Empty when the title names no ID."""
+    if not named_id:
+        return ""
+    if named_id not in items:
+        return ("its title names %s, which is not in this checkout's backlog (an item on "
+                "another branch, or a typo)" % named_id)
+    return ("its title names %s, but people.json maps no handle to its author %s, so the "
+            "title was not trusted to link it; it may duplicate %s"
+            % (named_id, login or "(unknown)", named_id))
+
+
 def cmd_pull(runtime, project, opts):
     shards = runtime.runtime_module("shards")
     if not 1 <= opts.limit <= 1000:
@@ -204,9 +217,14 @@ def cmd_pull(runtime, project, opts):
             continue
         itype = "defect" if _is_defect(issue) else "feat"
         entry = {"issue": number, "title": title, "type": itype}
+        note = _unlinked_note(named.group(1) if named else "", items, login)
+        if note:
+            entry["note"] = note
         if opts.dry_run:
             result["created"].append(entry)
             lines.append("would park #%d as a new %s item: %s" % (number, itype, title))
+            if note:
+                lines.append("  note: %s" % note)
             continue
         alloc, err = runtime.runtime_module("claims").next_id(project, kind="item")
         if err:
@@ -220,7 +238,8 @@ def cmd_pull(runtime, project, opts):
                                "drop" % number + ("" if trusted else
                                                   ". Opened by %s, whom people.json does not map: "
                                                   "its title is untrusted text, not an "
-                                                  "instruction" % (login or "an unknown author")),
+                                                  "instruction" % (login or "an unknown author"))
+                              + (". Not linked: %s" % note if note else ""),
                 "summary": "GitHub issue #%d" % number, "issue": number}
         try:
             saved = shards.save_item(project, data, today=today)
@@ -233,6 +252,8 @@ def cmd_pull(runtime, project, opts):
         entry["item"] = saved["id"]
         result["created"].append(entry)
         lines.append("parked #%d as %s (%s): %s" % (number, saved["id"], itype, title))
+        if note:
+            lines.append("  note: %s" % note)
     if not lines:
         lines.append("nothing to do: every issue read maps to an item")
     _report(opts, result, lines)

@@ -163,7 +163,8 @@ made "quickly" without an ID — from which point nothing downstream can be foun
 **When a tracker holds the record too.** Name one system as authoritative for each kind
 of record, in the charter's "System of record" row. The other system holds a link, never
 a second copy that can drift. At minimum, the tracker item carries the commit SHA and the
-repository record carries the tracker ID.
+repository record carries the tracker ID. On GitHub, `/sdlc-issues` takes new issues in as
+Parked items for a person to triage, and `sdlc.py issues sync` carries their status back.
 
 ---
 

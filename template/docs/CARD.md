@@ -6,10 +6,9 @@ The whole standard, compressed. This replaces reading
 [`process/06-evidence-and-claims.md`](process/06-evidence-and-claims.md), and
 [`process/07-traceability.md`](process/07-traceability.md) for ordinary work.
 
-**Open the full document when the card is not enough** — a contested severity, an
-unusual evidence question, a traceability edge case, a review whose verdict is being
-argued. **The full document wins on any conflict**; this card is a summary, not an
-amendment.
+**Open the full document when the card is not enough**: a contested severity or verdict,
+an unusual evidence question, a traceability edge case. **The full document wins on any
+conflict.**
 
 ---
 
@@ -208,10 +207,9 @@ Tier 3 → none.
 
 ## The loop's commands, on any tool
 
-These names mean the same loop step on every tool. Claude Code has them as `/` commands,
-and tools that list skills (Antigravity, Codex, Cursor, Gemini CLI, Copilot) have them as
-skills of the same name. On a tool with neither, read a request in this form as the step
-it names. **Never map an unknown `/sdlc-*` name to the nearest skill**: if it is not in
+These names mean the same step on every tool: `/` commands in Claude Code, skills of the
+same name where a tool lists skills. On a tool with neither, read such a request as the
+step it names. **Never map an unknown `/sdlc-*` name to the nearest skill**: if it is not in
 this table, say so and ask.
 
 | Name | Runs | Stops before |
@@ -224,6 +222,7 @@ this table, say so and ask.
 | `sdlc-log` | LOG → CLOSE (`process/03-ready-and-done.md`) | |
 | `sdlc-slop` | prose tell scan, through `sdlc.py slop` (`sdlc-slop-filter`) | rewriting without reading |
 | `sdlc-doctor` | the record audit, through `sdlc.py doctor` | fixing what needs a human |
+| `sdlc-issues` | new GitHub issues into the backlog as Parked items, through `sdlc.py issues pull` | deciding to do, defer or drop one |
 
 ## What to open next
 
