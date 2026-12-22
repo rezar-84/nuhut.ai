@@ -5,6 +5,7 @@ This project follows semantic versioning. User-visible changes are recorded here
 ## Unreleased
 
 - **Item state reaches the linked GitHub issue (NUHT-084).** New `sdlc.py issues sync [ID]... [--dry-run] [--json]` sets one `status:` and one `tier:` label, assigns an owner whom `people.json` maps to a GitHub login, and closes the issue once the item is Done or Dropped on the default branch. It never changes an item: an issue closed or reopened against its item is reported as drift. `dispatch --pr` adds `Closes #N` to the pull request, and `finish --commit` adds a `Closes: #N` trailer for a Done item. `docs/extensions.md` has a GitHub Actions workflow for running sync on merge and pull daily.
+- **Marketing and measurement setup for public websites (NUHT-085).** A new `marketing-setup.md` template records accounts, tags, consent tests, landing pages, budgets and the arrival test: real actions on a real device, found in every analytics system. The new `sdlc-marketing-setup` skill plans a new site, audits an existing one, and runs `launch_check.py`, which exits 1 until the record is complete. The guided setup has a new fact, "marketed or measured", on by default when a project has public content and a conversion goal. The measurement plan, release runbook and CRO role now ask for the arrival test.
 
 ## 6.4.1 — 2026-12-09
 

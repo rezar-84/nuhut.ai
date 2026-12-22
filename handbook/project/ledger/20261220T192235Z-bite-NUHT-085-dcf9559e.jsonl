@@ -1,0 +1,1 @@
+{"command": "python3 -m unittest discover -s tests/unit -p test_marketing_setup.py", "commit": "c6dcb38e2283cb52093cdeda5fbb8310605c1099", "dirty": false, "exit_code": 0, "item": "NUHT-085", "output_sha256": "", "result": "Verified: pass", "run": "20261220T192235Z-bite", "stage": "bite", "time": "2026-12-20T19:22:35Z"}

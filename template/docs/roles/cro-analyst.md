@@ -66,6 +66,9 @@ baselines), current funnel data if the charter names a source, and the flow itse
       specifies; tags added through a tag manager are reviewed like code and fit the
       Content Security Policy; development and production report to separate
       properties, so test traffic never pollutes the real numbers.
+- [ ] **A zero is a tracking question first.** Before a missing or falling number is read as
+      weak demand, real actions on a real device are found in every analytics system. A site
+      that runs ads has two independent systems, or a stated reason for one.
 - [ ] Tracking is consent-aware and privacy-compliant (`privacy-legal`), and the product
       still works when consent is refused.
 
@@ -110,7 +113,8 @@ with the location; do not rate them here as well.
 ## Owns
 
 `project/measurement-plan.md` — the event map, the funnel definition, baselines, and
-experiment records.
+experiment records. `project/marketing-setup.md` — accounts, tags, the arrival test and the
+launch checklists.
 
 ## Hands off to
 
