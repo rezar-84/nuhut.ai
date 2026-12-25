@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  Sponsored by <a href="https://codazzel.com"><strong>Codazzel</strong></a>, a digital design and technology studio.
+</p>
+
+<p align="center">
   <a href="https://github.com/rezar-84/nuhut.ai/actions/workflows/ci.yml"><img src="https://github.com/rezar-84/nuhut.ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/rezar-84/nuhut.ai/releases"><img src="https://img.shields.io/github/v/release/rezar-84/nuhut.ai?sort=semver" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/rezar-84/nuhut.ai" alt="License"></a>
